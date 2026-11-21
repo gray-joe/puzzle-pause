@@ -23,6 +23,7 @@ from ..routers.puzzle import (
     _guest_give_up_event,
     _hint_items,
     _length_penalty,
+    _lock_attempt,
     _puzzle_completion_stats,
     _puzzle_to_response,
 )
@@ -336,7 +337,7 @@ def archive_attempt(
             solved=False,
         )
 
-    attempt = _ensure_attempt(user.id, puzzle.id, db)
+    attempt = _lock_attempt(user.id, puzzle.id, db)
 
     if attempt.gave_up:
         return AttemptResponse(
@@ -485,7 +486,9 @@ def archive_hint(
         raise HTTPException(status_code=404, detail="No hint available")
 
     if user:
-        attempt = _ensure_attempt(user.id, puzzle.id, db)
+        attempt = _lock_attempt(user.id, puzzle.id, db)
+        if attempt.solved or attempt.gave_up:
+            raise HTTPException(status_code=409, detail="Puzzle already completed")
         idx = attempt.hint_used
         if idx >= total_hints:
             raise HTTPException(status_code=404, detail="No more hints available")

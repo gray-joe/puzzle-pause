@@ -189,6 +189,17 @@ def _ensure_attempt(user_id: int, puzzle_id: int, db: Session) -> Attempt:
     return attempt
 
 
+def _lock_attempt(user_id: int, puzzle_id: int, db: Session) -> Attempt:
+    attempt = _ensure_attempt(user_id, puzzle_id, db)
+    # A write locks before reading state; SELECT FOR UPDATE does not lock in SQLite.
+    db.query(Attempt).filter(Attempt.id == attempt.id).update(
+        {Attempt.incorrect_guesses: Attempt.incorrect_guesses},
+        synchronize_session=False,
+    )
+    db.refresh(attempt)
+    return attempt
+
+
 def _seconds_between(start: datetime | None, end: datetime | None) -> int | None:
     if not start or not end:
         return None
@@ -354,7 +365,7 @@ def _give_up_attempt(
             explanation=puzzle.explanation,
         )
 
-    attempt = _ensure_attempt(user.id, puzzle.id, db)
+    attempt = _lock_attempt(user.id, puzzle.id, db)
     if attempt.solved:
         return AttemptResponse(
             correct=True,
@@ -554,7 +565,7 @@ def submit_attempt(
             solved=False,
         )
 
-    attempt = _ensure_attempt(user.id, puzzle.id, db)
+    attempt = _lock_attempt(user.id, puzzle.id, db)
 
     if attempt.gave_up:
         return AttemptResponse(
@@ -705,7 +716,9 @@ def reveal_hint(
         raise HTTPException(status_code=404, detail="No hint available")
 
     if user:
-        attempt = _ensure_attempt(user.id, puzzle.id, db)
+        attempt = _lock_attempt(user.id, puzzle.id, db)
+        if attempt.solved or attempt.gave_up:
+            raise HTTPException(status_code=409, detail="Puzzle already completed")
         idx = attempt.hint_used
         if idx >= total_hints:
             raise HTTPException(status_code=404, detail="No more hints available")
