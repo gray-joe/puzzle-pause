@@ -3,7 +3,7 @@ from datetime import datetime
 import pytest
 
 from app.auth import create_jwt, generate_token
-from app.models import Attempt, Puzzle, PuzzleCompletionEvent, User
+from app.models import Attempt, Puzzle, PuzzleCompletionEvent, PuzzleProgress, User
 from app.models import Session as SessionModel
 
 pytestmark = pytest.mark.api
@@ -88,23 +88,35 @@ class TestWordSquareGeneration:
     def test_requires_admin(self, client, db):
         _, token = _make_user(db)
         response = client.post(
-            "/api/admin/word-square/generate", json={"size": 4},
+            "/api/admin/word-square/generate",
+            json={"size": 4},
             cookies={"session": token},
         )
         assert response.status_code == 403
 
     def test_requires_authentication(self, client):
-        assert client.post("/api/admin/word-square/generate", json={"size": 4}).status_code == 401
+        assert (
+            client.post("/api/admin/word-square/generate", json={"size": 4}).status_code
+            == 401
+        )
 
-    @pytest.mark.parametrize("body", [
-        {"size": 2}, {"size": 7}, {"size": 4, "limit": 11},
-        {"size": 4, "starting_word": "CAT"},
-        {"size": 4, "rows": ["A#"]}, {"size": 3, "rows": [""] * 4},
-        {"size": 4, "starting_word": "BALL", "rows": ["THAT"]},
-    ])
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"size": 2},
+            {"size": 7},
+            {"size": 4, "limit": 11},
+            {"size": 4, "starting_word": "CAT"},
+            {"size": 4, "rows": ["A#"]},
+            {"size": 3, "rows": [""] * 4},
+            {"size": 4, "starting_word": "BALL", "rows": ["THAT"]},
+        ],
+    )
     def test_rejects_invalid_input(self, client, db, body):
         response = client.post(
-            "/api/admin/word-square/generate", json=body, cookies=_admin_cookies(db),
+            "/api/admin/word-square/generate",
+            json=body,
+            cookies=_admin_cookies(db),
         )
         assert response.status_code == 422
 
@@ -345,6 +357,23 @@ class TestAdminDeletePuzzle:
         )
         assert resp.status_code == 204
         assert db.query(Puzzle).filter(Puzzle.id == puzzle_id).first() is None
+
+    def test_deletes_puzzle_with_attempt_and_progress(self, client, db):
+        cookies = _admin_cookies(db)
+        user = db.query(User).filter_by(email="admin@example.com").one()
+        puzzle = _make_puzzle(db)
+        puzzle_id = puzzle.id
+        db.add(Attempt(user_id=user.id, puzzle_id=puzzle_id, solved=1, score=80))
+        db.add(PuzzleProgress(user_id=user.id, puzzle_id=puzzle_id, question="draft"))
+        db.commit()
+
+        response = client.delete(f"/api/admin/puzzles/{puzzle_id}", cookies=cookies)
+
+        assert response.status_code == 204
+        assert db.query(Puzzle).filter_by(id=puzzle_id).count() == 0
+        assert db.query(Attempt).filter_by(puzzle_id=puzzle_id).count() == 0
+        assert db.query(PuzzleProgress).filter_by(puzzle_id=puzzle_id).count() == 0
+        assert db.query(User).filter_by(id=user.id).count() == 1
 
     def test_deletes_puzzle_with_completion_events(self, client, db):
         puzzle = _make_puzzle(db)

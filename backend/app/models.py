@@ -76,8 +76,12 @@ class Puzzle(Base):
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
 
-    progress: Mapped[list["PuzzleProgress"]] = relationship(cascade="all, delete-orphan")
-    attempts: Mapped[list["Attempt"]] = relationship(back_populates="puzzle")
+    progress: Mapped[list["PuzzleProgress"]] = relationship(
+        cascade="all, delete-orphan"
+    )
+    attempts: Mapped[list["Attempt"]] = relationship(
+        back_populates="puzzle", cascade="all, delete-orphan"
+    )
     completion_events: Mapped[list["PuzzleCompletionEvent"]] = relationship(
         back_populates="puzzle", cascade="all, delete-orphan"
     )
