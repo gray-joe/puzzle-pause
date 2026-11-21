@@ -416,9 +416,10 @@ order-independent when checking a guess. Items divide evenly among categories.
 ```
 
 Answer: normalized `"x,y"` coordinates in [0, 1], e.g. `"0.52,0.38"`.
-The generic answer checker compares the submitted coordinates to the stored
-answer; a legacy `target` property, if present, is stripped from unsolved public
-responses. There is no radius-based answer check in the current backend.
+The answer checker parses coordinates numerically and accepts a Euclidean distance
+of at most 0.03 in normalized coordinates, so nearby taps and different decimal
+formats work. A legacy `target` property, if present, is stripped from unsolved
+public responses; its radius is not used.
 
 ### image-order
 

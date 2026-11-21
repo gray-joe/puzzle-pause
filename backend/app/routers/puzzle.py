@@ -24,7 +24,12 @@ from ..models import Attempt, Puzzle, PuzzleCompletionEvent, User
 from ..codeword import check_codeword_answer
 from ..number_square import check_number_square_answer
 from ..word_square import check_word_square_answer
-from ..puzzle import calculate_score, check_answer, get_puzzle_date
+from ..puzzle import (
+    calculate_score,
+    check_answer,
+    check_image_tap_answer,
+    get_puzzle_date,
+)
 from ..schemas import AttemptRequest, AttemptResponse, HintRequest, HintResponse
 from ..word_ladder_v2 import (
     check_word_ladder_v2_answer,
@@ -77,6 +82,8 @@ def _strip_sensitive(question: str, puzzle_type: str) -> str:
 
 
 def _check_puzzle_answer(puzzle: Puzzle, guess: str) -> bool:
+    if puzzle.puzzle_type == "image-tap":
+        return check_image_tap_answer(guess, puzzle.answer)
     if puzzle.puzzle_type == "countdown":
         try:
             return float(guess) == float(puzzle.answer)

@@ -6,10 +6,31 @@ from app.puzzle import (
     calculate_archive_score,
     calculate_score,
     check_answer,
+    check_image_tap_answer,
     normalize_answer,
 )
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    ("guess", "correct"),
+    [
+        ("0.5000,0.5000", True),
+        ("0.52,0.51", True),
+        ("0.54,0.5", False),
+        ("0.9,0.9", False),
+        ("nan,0.5", False),
+        ("inf,0.5", False),
+        ("-0.1,0.5", False),
+        ("1.1,0.5", False),
+        ("0.5", False),
+        ("0.5,0.5,0.5", False),
+        ("hello,world", False),
+    ],
+)
+def test_image_taps_use_coordinates_and_a_small_tolerance(guess, correct):
+    assert check_image_tap_answer(guess, "0.5,0.5") is correct
 
 
 class TestNormalizeAnswer:

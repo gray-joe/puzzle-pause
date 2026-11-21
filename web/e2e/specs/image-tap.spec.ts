@@ -54,8 +54,7 @@ test('submitting a tap shows wrong feedback', async ({ page }) => {
 });
 
 test('a touch at the target solves the puzzle at mobile image scale', async ({ page }) => {
-    // An even-sized mobile viewport makes the exact normalized center representable in pixels.
-    await page.setViewportSize({ width: 400, height: 800 });
+    await page.setViewportSize({ width: 393, height: 800 });
     await loginAs(page, `image-touch-${randomUUID()}@example.com`);
     await page.goto('/archive/22');
     const image = page.locator('img[alt="puzzle image"]');
@@ -66,8 +65,8 @@ test('a touch at the target solves the puzzle at mobile image scale', async ({ p
     await image.scrollIntoViewIfNeeded();
     const box = await image.locator('..').boundingBox();
     expect(box).not.toBeNull();
-    // Image-tap currently uses exact normalized coordinates, not a tolerance radius.
-    await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    // A nearby touch must work without exact pixel alignment or decimal formatting.
+    await page.touchscreen.tap(box!.x + box!.width * 0.51, box!.y + box!.height * 0.51);
     await expect(page.locator('body')).toContainText('Tapped:');
     await page.getByTestId('submit-btn').tap();
     await new ResultPage(page).expectScoreValue('90');

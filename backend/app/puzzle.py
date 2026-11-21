@@ -1,4 +1,5 @@
 import re
+from math import hypot
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -44,6 +45,18 @@ def check_answer(guess: str, answer: str) -> bool:
             return True
 
     return False
+
+
+def check_image_tap_answer(guess: str, answer: str) -> bool:
+    try:
+        x, y = map(float, guess.split(","))
+        target_x, target_y = map(float, answer.split(","))
+    except ValueError:
+        return False
+    return (
+        all(0 <= value <= 1 for value in (x, y, target_x, target_y))
+        and hypot(x - target_x, y - target_y) <= 0.03
+    )
 
 
 def _check_unordered(guess_norm: str, answer_words: str) -> bool:
