@@ -3,6 +3,7 @@ import { withSentryConfig } from '@sentry/nextjs';
 
 const nextConfig: NextConfig = {
     output: 'standalone',
+    distDir: process.env.NEXT_DIST_DIR ?? '.next',
     async rewrites() {
         const apiUrl = process.env.API_URL ?? 'http://localhost:8000';
         return [

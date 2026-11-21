@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-const DB_PATH = path.resolve(__dirname, '../../../data/puzzle.db');
+import { API_URL, DB_PATH } from '../config';
 const LOGIN_LOCK_DIR = path.join(os.tmpdir(), 'daily-puzzle-e2e-login.lock');
 
 function getMaxTokenId(email: string): number {
@@ -35,8 +35,6 @@ export function getLoginCode(email: string, afterId = 0): string {
         db.close();
     }
 }
-
-const API_URL = process.env.API_URL ?? 'http://localhost:8000';
 
 async function withLoginLock<T>(fn: () => Promise<T>): Promise<T> {
     for (let attempt = 0; attempt < 100; attempt++) {

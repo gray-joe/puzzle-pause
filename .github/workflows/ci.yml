@@ -132,29 +132,6 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Start backend
-        working-directory: backend
-        run: |
-          mkdir -p ../data
-          DATABASE_URL=sqlite:///${{ github.workspace }}/data/puzzle.db \
-          JWT_SECRET=dev-secret \
-          RATELIMIT_ENABLED=0 \
-          PUZZLE_ENV=dev \
-          ADMIN_EMAILS=admin@example.com \
-          uvicorn app.main:app --port 8000 &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:8000/api/health && break
-            sleep 2
-          done
-
-      - name: Start frontend
-        run: |
-          API_URL=http://localhost:8000 ADMIN_EMAILS=admin@example.com npm run dev &
-          for i in $(seq 1 60); do
-            curl -sf http://localhost:3000 && break
-            sleep 2
-          done
-
       - name: Run Playwright e2e tests
         run: npm run test:e2e
         env:

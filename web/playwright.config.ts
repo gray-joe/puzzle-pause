@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
+import { API_URL, BASE_URL, DB_PATH } from './e2e/config';
 
 dotenv.config({ path: '.env.local' });
 
@@ -10,21 +11,40 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     workers: process.env.CI ? 1 : undefined,
     reporter: 'html',
+    webServer: [
+        {
+            command: `mkdir -p ../data && ${process.env.PYTHON ?? 'python3'} seed_dev.py && ${process.env.PYTHON ?? 'python3'} -m uvicorn app.main:app --host 127.0.0.1 --port 8001`,
+            cwd: '../backend',
+            url: `${API_URL}/api/health`,
+            env: {
+                DATABASE_URL: `sqlite:///${DB_PATH}`,
+                JWT_SECRET: 'e2e-secret-key-not-used-outside-tests',
+                ADMIN_EMAILS: 'admin@example.com',
+                RATELIMIT_ENABLED: '0',
+                PUZZLE_ENV: 'dev',
+            },
+        },
+        {
+            command: 'npm run dev -- --port 3001',
+            url: BASE_URL,
+            timeout: 120_000,
+            env: {
+                API_URL,
+                ADMIN_EMAILS: 'admin@example.com',
+                NEXT_DIST_DIR: '.next-e2e',
+            },
+        },
+    ],
     use: {
-        baseURL: 'http://localhost:3000',
+        baseURL: BASE_URL,
         trace: 'on-first-retry',
     },
 
     projects: [
         {
-            name: 'setup_db',
-            testMatch: /global\.setup\.ts/,
-        },
-        {
             name: 'chromium',
             // Mobile-first coverage; keep Chromium for the existing local/CI browser install.
             use: { ...devices['Pixel 7'] },
-            dependencies: ['setup_db'],
         },
         {
             name: 'benchmark',
@@ -35,7 +55,6 @@ export default defineConfig({
             // left with a half-finished attempt.
             timeout: 600_000,
             use: { ...devices['Desktop Chrome'] },
-            dependencies: ['setup_db'],
         },
         {
             // Ad-hoc run against one puzzle URL (local or live) — no DB seed dependency, since

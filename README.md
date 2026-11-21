@@ -98,16 +98,13 @@ Tests run in a `happy-dom` environment and exclude the `e2e/` directory.
 The e2e suite uses the Pixel 7 mobile preset (393 × 727 viewport, touch-enabled Chromium).
 Benchmark projects retain the Desktop Chrome preset.
 
-The e2e suite requires the dev servers to be running first.
-Use the Makefile commands so the backend and Playwright tests share `data/puzzle.db`.
+Playwright starts dedicated test servers on ports 8001 and 3001 and resets only
+`data/e2e.db`. Normal development data in `data/puzzle.db` is not touched.
+Set `PYTHON` to your backend virtualenv's Python if it is not active.
 
 ```bash
-# 1. Start backend and frontend (in separate terminals)
-make backend-run
-make web-run
-
-# 2. Run Playwright tests
-make web-test
+# Run Playwright tests (servers start automatically)
+PYTHON="$(pwd)/backend/.venv/bin/python" make web-test
 # or with extra Playwright args, e.g. --headed
 make web-test ARGS="--headed"
 # or directly

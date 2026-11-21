@@ -1,4 +1,6 @@
 import os
+import tempfile
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,10 +11,13 @@ os.environ.setdefault("JWT_SECRET", "test-secret-key-for-testing")
 os.environ.setdefault("ADMIN_EMAILS", "admin@example.com")
 os.environ.setdefault("RATELIMIT_ENABLED", "0")
 
+# Set this before importing the app: startup also opens and migrates its database.
+_test_directory = tempfile.TemporaryDirectory(prefix="puzzle-tests-")
+TEST_DATABASE_URL = f"sqlite:///{Path(_test_directory.name) / 'test.db'}"
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+
 from app.database import Base, get_db
 from app.main import app
-
-TEST_DATABASE_URL = "sqlite:///./test.db"
 
 engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
