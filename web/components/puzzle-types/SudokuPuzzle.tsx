@@ -48,6 +48,9 @@ export default function SudokuPuzzle({
     );
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
     const [activeCell, setActiveCell] = useState<number | null>(null);
+    const [feedback, setFeedback] = useState<{ guess: string; cells: number[] } | null>(null);
+    const guess = digits.join('');
+    const errors = feedback?.guess === guess ? feedback.cells : [];
 
     if (!data || !/^[0-9]{81}$/.test(grid)) {
         return (
@@ -93,9 +96,12 @@ export default function SudokuPuzzle({
         if (digit || !value) set(i, digit);
     }
 
-    function handleSubmit(e: React.FormEvent) {
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (complete) onSubmit(digits.join(''));
+        if (!complete) return;
+        setFeedback(null);
+        const result = await onSubmit(guess);
+        if (result) setFeedback({ guess, cells: result.error_cells ?? [] });
     }
 
     return (
@@ -115,10 +121,10 @@ export default function SudokuPuzzle({
                             onChange={(e) => handleChange(i, e.target.value)}
                             onKeyDown={(e) => handleKeyDown(e, i)}
                             onFocus={() => setActiveCell(i)}
-                            onBlur={() => setActiveCell(null)}
                             disabled={disabled}
                             readOnly={ch !== '0'}
                             aria-label={`Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}`}
+                            aria-invalid={errors.includes(i)}
                             data-testid={`sudoku-cell-${i}`}
                             inputMode="numeric"
                             autoComplete="off"
@@ -126,8 +132,15 @@ export default function SudokuPuzzle({
                                 width: '100%',
                                 minWidth: 0,
                                 height: '100%',
-                                background:
-                                    activeCell === i ? 'rgba(78,204,163,0.2)' : 'transparent',
+                                background: errors.includes(i)
+                                    ? 'rgba(220,53,69,0.25)'
+                                    : activeCell === i
+                                      ? 'rgba(78,204,163,0.3)'
+                                      : activeCell !== null &&
+                                          (Math.floor(i / 9) === Math.floor(activeCell / 9) ||
+                                              i % 9 === activeCell % 9)
+                                        ? 'rgba(78,204,163,0.12)'
+                                        : 'transparent',
                                 boxShadow:
                                     activeCell === i ? 'inset 0 0 0 2px var(--teal)' : undefined,
                                 border: 'none',
@@ -143,6 +156,7 @@ export default function SudokuPuzzle({
                 ))}
             </div>
 
+            {errors.length > 0 && <p role="status">Highlighted squares need another look.</p>}
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button

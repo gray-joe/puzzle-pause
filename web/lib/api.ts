@@ -49,6 +49,7 @@ export type AttemptDetail = {
 
 export type AttemptResult = {
     correct: boolean;
+    error_cells?: number[];
     score: number | null;
     incorrect_guesses: number;
     solved: boolean;

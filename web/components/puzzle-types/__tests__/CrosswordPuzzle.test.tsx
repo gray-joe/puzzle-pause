@@ -57,10 +57,11 @@ describe('CrosswordPuzzle styling', () => {
         const other = screen.getByTestId('crossword-cell-1');
         const firstBox = first.parentElement!;
         const otherBox = other.parentElement!;
-        const background = firstBox.style.background;
+        const background = firstBox.style.backgroundColor;
         await userEvent.click(first);
-        expect(firstBox.style.background).toBe(background);
-        expect(otherBox.style.background).toBe(background);
+        expect(firstBox.style.backgroundColor).not.toBe(background);
+        expect(otherBox.style.backgroundColor).not.toBe(background);
+        expect(firstBox.style.backgroundColor).not.toBe(otherBox.style.backgroundColor);
         expect(firstBox.style.boxShadow).toContain('inset');
         expect(otherBox.style.boxShadow).toBe('');
         expect(firstBox.style.border).toContain('78, 204, 163');
@@ -77,7 +78,7 @@ describe('CrosswordPuzzle styling', () => {
         await userEvent.click(other);
         expect(firstBox.style.boxShadow).toBe('');
         expect(otherBox.style.boxShadow).toContain('inset');
-        expect(otherBox.style.background).toBe(background);
+        expect(otherBox.style.backgroundColor).not.toBe(background);
     });
 });
 

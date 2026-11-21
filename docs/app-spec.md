@@ -104,6 +104,14 @@ All v1 features are carried forward. Changes and additions are noted.
 - These types participate in the existing daily, archive, guest, saved-preview,
   hint, and result flows; no new per-type play endpoints are required.
 
+#### Grid play feedback (web and mobile)
+
+Crossword, Codeword and Sudoku distinguish the selected square with a stronger tint and outline. Crossword also tints the selected entry, Codeword tints other cells sharing its code, and Sudoku tints the selected row and column. Codeword lists unused A–Z letters, updating after assignments/erasures and counting starter letters as used.
+
+Failed daily/archive submissions, for guests and accounts, include `error_cells`: zero-based row-major indices. Crossword and Sudoku identify incorrect cells. Codeword identifies inconsistent code/letter assignments, changed givens, and every cell in rejected dictionary words; it never compares against the reference solution. Error highlights and accessible error indications appear only after submitting and clear when the grid changes. Normal wrong-guess penalties apply. Feedback contains no replacement letters, is not persisted in drafts, and is absent from puzzle-detail responses. Terminal and unrelated-type attempt responses return `[]`.
+
+This is an additive response field; older clients can ignore it and newer clients tolerate omission from older backends. Release the backend first to enable feedback. No storage/schema migration is required.
+
 ### 2. Scoring System
 
 Scoring uses elapsed time from **first opening the puzzle** (`opened_at`), not

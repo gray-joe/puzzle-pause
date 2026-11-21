@@ -38,7 +38,7 @@ describe('SudokuPuzzle', () => {
         }
     });
 
-    it('highlights the focused cell, follows arrow navigation, and clears on blur', () => {
+    it('highlights the selected cell and its row/column, retaining selection on blur', () => {
         render(<SudokuPuzzle puzzle={puzzle} solved={false} onSubmit={vi.fn()} loading={false} />);
         const first = screen.getByTestId('sudoku-cell-3');
         const given = screen.getByTestId('sudoku-cell-4');
@@ -46,13 +46,16 @@ describe('SudokuPuzzle', () => {
 
         act(() => first.focus());
         expect(first.style.boxShadow).toContain('inset');
+        expect(screen.getByTestId('sudoku-cell-0').style.background).not.toBe('transparent');
+        expect(screen.getByTestId('sudoku-cell-12').style.background).not.toBe('transparent');
+        expect(screen.getByTestId('sudoku-cell-10').style.background).toBe('transparent');
         fireEvent.keyDown(first, { key: 'ArrowRight' });
         expect(given).toHaveFocus();
         expect(given.style.boxShadow).toContain('inset');
         expect(first.style.boxShadow).toBe('');
 
         act(() => given.blur());
-        expect(given.style.boxShadow).toBe('');
+        expect(given.style.boxShadow).toContain('inset');
     });
 
     it('submits the full grid once every blank is filled; givens are read-only', () => {

@@ -19,6 +19,7 @@ from ..chess_utils import check_chess_answer
 from ..codeword import check_codeword_answer
 from ..countdown import check_countdown_answer
 from ..database import get_db
+from ..grid_feedback import grid_error_cells
 from ..models import Attempt, Puzzle, PuzzleCompletionEvent, User
 from ..number_square import check_number_square_answer
 from ..puzzle import (
@@ -567,6 +568,9 @@ def submit_attempt(
             score=None,
             incorrect_guesses=0,
             solved=False,
+            error_cells=grid_error_cells(
+                puzzle.puzzle_type, puzzle.question, puzzle.answer, body.guess
+            ),
         )
 
     attempt = _lock_attempt(user.id, puzzle.id, db)
@@ -659,6 +663,9 @@ def submit_attempt(
             score=None,
             incorrect_guesses=attempt.incorrect_guesses,
             solved=False,
+            error_cells=grid_error_cells(
+                puzzle.puzzle_type, puzzle.question, puzzle.answer, body.guess
+            ),
         )
 
 

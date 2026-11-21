@@ -70,6 +70,7 @@ class AttemptResponse(BaseModel):
     streak: int | None = None
     opened_at: datetime | None = None
     length_penalty_applied: bool = False
+    error_cells: list[int] = Field(default_factory=list)
 
 
 class HintRequest(BaseModel):

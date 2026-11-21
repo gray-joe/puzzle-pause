@@ -42,6 +42,7 @@ test('a letter fills every cell sharing its code, and moves between codes', asyn
 
     await typeAt(page, 0, 'C');
     await expect(page.getByTestId('codeword-key-1')).toContainText('C');
+    await expect(page.getByTestId('codeword-unused')).toContainText('Unused letters: B D E');
 
     await typeAt(page, 2, 'C'); // C moves from code 1 to code 3
     await expect(page.getByTestId('codeword-cell-0')).toHaveValue('');
@@ -49,6 +50,7 @@ test('a letter fills every cell sharing its code, and moves between codes', asyn
 
     await page.keyboard.press('Backspace');
     await expect(page.getByTestId('codeword-cell-2')).toHaveValue('');
+    await expect(page.getByTestId('codeword-unused')).toContainText('Unused letters: B C D E');
 
     await typeAt(page, 1, 'Z'); // given cells can't be edited
     await expect(page.getByTestId('codeword-cell-1')).toHaveValue('A');
@@ -66,6 +68,15 @@ test('wrong grid counts as a wrong guess', async ({ page }) => {
     await expect(puzzle.submitBtn).toBeEnabled();
     await puzzle.submitBtn.click();
     await expect(page.getByTestId('puzzle-feedback')).toContainText('Wrong');
+    for (const cell of [0, 3, 6]) {
+        await expect(page.getByTestId(`codeword-cell-${cell}`)).toHaveAttribute(
+            'aria-invalid',
+            'true'
+        );
+    }
+    await expect(page.getByTestId('codeword-cell-8')).toHaveAttribute('aria-invalid', 'false');
+    await typeAt(page, 0, 'C');
+    await expect(page.getByTestId('codeword-cell-6')).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('hint can be revealed', async ({ page }) => {

@@ -39,6 +39,7 @@ export default function CodewordPuzzle({
             : Object.fromEntries(Object.entries(givens).map(([code, ch]) => [Number(code), ch]))
     );
     const [active, setActive] = useState(-1);
+    const [feedback, setFeedback] = useState<{ guess: string; cells: number[] } | null>(null);
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
     if (!data || !cols || !flat.some(Boolean)) {
@@ -108,9 +109,17 @@ export default function CodewordPuzzle({
 
     const guess = flat.map((code) => (code ? (letters[code] ?? '') : '#')).join('');
 
-    function handleSubmit(e: React.FormEvent) {
+    const errors = feedback?.guess === guess ? feedback.cells : [];
+    const unused = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        .split('')
+        .filter((ch) => !Object.values(letters).includes(ch));
+
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (complete) onSubmit(guess);
+        if (!complete) return;
+        setFeedback(null);
+        const result = await onSubmit(guess);
+        if (result) setFeedback({ guess, cells: result.error_cells ?? [] });
     }
 
     return (
@@ -141,6 +150,13 @@ export default function CodewordPuzzle({
                                 minHeight: 0,
                                 boxSizing: 'border-box',
                                 border: '1px solid rgba(78,204,163,0.5)',
+                                backgroundColor: errors.includes(i)
+                                    ? 'rgba(220,53,69,0.25)'
+                                    : i === active
+                                      ? 'rgba(78,204,163,0.3)'
+                                      : code === activeCode
+                                        ? 'rgba(78,204,163,0.12)'
+                                        : 'var(--bg)',
                                 boxShadow: i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
                             }}
                         >
@@ -159,6 +175,7 @@ export default function CodewordPuzzle({
                                 disabled={disabled}
                                 readOnly={isGiven(code)}
                                 aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}, code ${code}`}
+                                aria-invalid={errors.includes(i)}
                                 data-testid={`codeword-cell-${i}`}
                                 autoComplete="off"
                                 autoCapitalize="characters"
@@ -208,6 +225,10 @@ export default function CodewordPuzzle({
                 ))}
             </div>
 
+            <p data-testid="codeword-unused">Unused letters: {unused.join(' ') || 'None'}</p>
+            {errors.length > 0 && (
+                <p role="status">Highlighted words or code assignments need another look.</p>
+            )}
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button

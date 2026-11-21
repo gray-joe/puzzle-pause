@@ -1,13 +1,11 @@
 # E2E Test Coverage
 
-Playwright end-to-end tests live in `web/e2e/`. The suite seeds `data/puzzle.db` via `global.setup.ts` before running, so archive puzzle IDs are stable across runs.
+Playwright end-to-end tests live in `web/e2e/`. Playwright starts dedicated API/web servers on ports 8001/3001 and seeds only `data/e2e.db`, so archive puzzle IDs are stable across runs. Development data in `data/puzzle.db` is not reset.
 
-Run locally:
+Run locally (servers start automatically):
 
 ```bash
-make backend-run   # terminal 1
-make web-run       # terminal 2
-make web-test      # terminal 3
+PYTHON="$(pwd)/backend/.venv/bin/python" make web-test
 ```
 
 CI runs the same suite in `.github/workflows/ci.yml` (`web-e2e-tests` job).
@@ -36,12 +34,12 @@ All 24 player-facing puzzle types have dedicated archive specs. Seed archive IDs
 | scrabble      | `scrabble.spec.ts`     | 11         | render, modifiers, hint, solve |
 | chess         | `chess.spec.ts`        | 27         | render, wrong move, hint, mating move |
 | word-ladder-v2 | `word-ladder-v2.spec.ts` | 28       | row editing, realtime hints, valid paths, redundant final word |
-| crossword     | `crossword.spec.ts`    | 31         | render, typing/direction, wrong guess, hint, solve |
-| codeword      | `codeword.spec.ts`     | 33         | render, given letters, shared codes, invalid-word guess, hint, solve, alternative solution |
+| crossword     | `crossword.spec.ts`    | 31         | render, typing/direction, submitted error cells and edit cleanup, hint, solve |
+| codeword      | `codeword.spec.ts`     | 33         | render, given letters, shared codes, unused letters/erasure, invalid-word highlights and edit cleanup, hint, solve, alternative solution |
 | canvas        | `canvas.spec.ts`       | 36         | render scene, wrong answer, hint, solve, alternative answer |
 | number-square | `number-square.spec.ts`| 35         | render, givens, arrow keys, wrong guess, hint, solve |
 | word-square   | `word-square.spec.ts`  | 34         | render, mirrored letters, invalid-word guess, hint, solve, alternative solution |
-| sudoku        | `sudoku.spec.ts`       | 32         | render, read-only givens, typing/arrows, wrong guess, hint, solve |
+| sudoku        | `sudoku.spec.ts`       | 32         | render, read-only givens, typing/arrows, submitted error cells and edit cleanup, hint, solve |
 
 Specialized builder save/reload flows are independent tests in `admin.spec.ts`, so one builder failure does not prevent the remaining builders from running.
 
@@ -66,13 +64,13 @@ Specialized builder save/reload flows are independent tests in `admin.spec.ts`, 
 
 Tests have unique accounts, do not mutate the shared seeded puzzles, and can run in parallel. Assertions wait for save acknowledgements, backend state or hydration cleanup instead of fixed sleeps. These tests run automatically in the existing Chromium CI project.
 
-Run only this suite with the backend and frontend running:
+Run only this suite (dedicated servers start automatically):
 
 ```bash
-make web-test ARGS='e2e/specs/puzzle-progress.spec.ts'
+PYTHON="$(pwd)/backend/.venv/bin/python" make web-test ARGS='e2e/specs/puzzle-progress.spec.ts'
 ```
 
-As with the full suite, the setup project recreates the development test database before running. Autosave browser coverage currently exercises archive pages; it does not change the shared daily puzzle to simulate a daily-to-archive date rollover.
+As with the full suite, startup seeding recreates only `data/e2e.db` before running. Autosave browser coverage currently exercises archive pages; it does not change the shared daily puzzle to simulate a daily-to-archive date rollover.
 
 ## Known gaps
 

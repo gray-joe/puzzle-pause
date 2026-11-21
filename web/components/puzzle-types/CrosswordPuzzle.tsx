@@ -33,6 +33,7 @@ export default function CrosswordPuzzle({
         Array.isArray(initialEntries) ? initialEntries : Array(flat.length).fill('')
     );
     const [active, setActive] = useState(-1);
+    const [feedback, setFeedback] = useState<{ guess: string; cells: number[] } | null>(null);
     const [direction, setDirection] = useState<Direction>('across');
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -132,9 +133,14 @@ export default function CrosswordPuzzle({
     const guess = letters.map((l, i) => (flat[i] === '#' ? '#' : l)).join('');
     const complete = letters.every((l, i) => flat[i] === '#' || l);
 
-    function handleSubmit(e: React.FormEvent) {
+    const errors = feedback?.guess === guess ? feedback.cells : [];
+
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (complete) onSubmit(guess);
+        if (!complete) return;
+        setFeedback(null);
+        const result = await onSubmit(guess);
+        if (result) setFeedback({ guess, cells: result.error_cells ?? [] });
     }
 
     return (
@@ -175,6 +181,13 @@ export default function CrosswordPuzzle({
                                 minHeight: 0,
                                 boxSizing: 'border-box',
                                 border,
+                                backgroundColor: errors.includes(i)
+                                    ? 'rgba(220,53,69,0.25)'
+                                    : i === active
+                                      ? 'rgba(78,204,163,0.3)'
+                                      : activeWord?.cells.includes(i)
+                                        ? 'rgba(78,204,163,0.12)'
+                                        : 'var(--bg)',
                                 boxShadow: i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
                             }}
                         >
@@ -190,6 +203,7 @@ export default function CrosswordPuzzle({
                                 onMouseDown={() => handleMouseDown(i)}
                                 disabled={disabled}
                                 aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}`}
+                                aria-invalid={errors.includes(i)}
                                 data-testid={`crossword-cell-${i}`}
                                 autoComplete="off"
                                 autoCapitalize="characters"
@@ -254,6 +268,7 @@ export default function CrosswordPuzzle({
                 ))}
             </div>
 
+            {errors.length > 0 && <p role="status">Highlighted squares need another look.</p>}
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button

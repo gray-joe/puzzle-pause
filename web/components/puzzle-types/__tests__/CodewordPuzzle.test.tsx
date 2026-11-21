@@ -47,8 +47,9 @@ describe('CodewordPuzzle', () => {
         expect(box.style.border).toContain('78, 204, 163');
 
         await userEvent.click(cell);
-        expect(box.style.background).toBe('var(--bg)');
-        expect(repeated.parentElement!.style.background).toBe('var(--bg)');
+        expect(box.style.backgroundColor).not.toBe('var(--bg)');
+        expect(repeated.parentElement!.style.backgroundColor).not.toBe('var(--bg)');
+        expect(box.style.backgroundColor).not.toBe(repeated.parentElement!.style.backgroundColor);
         expect(box.style.boxShadow).toContain('inset');
         await userEvent.click(repeated);
         expect(box.style.boxShadow).toBe('');
@@ -79,5 +80,8 @@ describe('CodewordPuzzle', () => {
         expect(submit.disabled).toBe(false);
         fireEvent.click(submit);
         expect(onSubmit).toHaveBeenCalledWith('CATA#OBOW');
+        expect(screen.getByTestId('codeword-unused')).toHaveTextContent('Unused letters: D E F');
+        fireEvent.keyDown(screen.getByTestId('codeword-cell-0'), { key: 'Backspace' });
+        expect(screen.getByTestId('codeword-unused')).toHaveTextContent('Unused letters: C D E F');
     });
 });

@@ -13,6 +13,7 @@ from ..auth import (
     require_user,
 )
 from ..database import get_db
+from ..grid_feedback import grid_error_cells
 from ..models import Attempt, Puzzle, PuzzleCompletionEvent
 from ..puzzle import calculate_archive_score, get_puzzle_date
 from ..routers.puzzle import (
@@ -335,6 +336,9 @@ def archive_attempt(
             score=None,
             incorrect_guesses=0,
             solved=False,
+            error_cells=grid_error_cells(
+                puzzle.puzzle_type, puzzle.question, puzzle.answer, body.guess
+            ),
         )
 
     attempt = _lock_attempt(user.id, puzzle.id, db)
@@ -424,6 +428,9 @@ def archive_attempt(
             score=None,
             incorrect_guesses=attempt.incorrect_guesses,
             solved=False,
+            error_cells=grid_error_cells(
+                puzzle.puzzle_type, puzzle.question, puzzle.answer, body.guess
+            ),
         )
 
 

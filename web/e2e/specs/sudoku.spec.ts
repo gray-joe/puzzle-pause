@@ -63,6 +63,11 @@ test('wrong grid counts as a wrong guess', async ({ page }) => {
     await expect(puzzle.submitBtn).toBeEnabled();
     await puzzle.submitBtn.click();
     await expect(page.getByTestId('puzzle-feedback')).toContainText('Wrong');
+    await expect(page.getByTestId('sudoku-cell-80')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId('sudoku-cell-0')).toHaveAttribute('aria-invalid', 'false');
+    await page.getByTestId('sudoku-cell-80').click();
+    await page.keyboard.press(ANSWER[80]);
+    await expect(page.getByTestId('sudoku-cell-80')).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('hint can be revealed', async ({ page }) => {
