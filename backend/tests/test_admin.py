@@ -320,6 +320,18 @@ class TestAdminUpdatePuzzle:
         assert resp.status_code == 200
         assert resp.json()["answer"] == "A"  # unchanged
 
+    def test_can_clear_hint_and_reload(self, client, db):
+        puzzle = _make_puzzle(db)
+        cookies = _admin_cookies(db)
+        response = client.put(
+            f"/api/admin/puzzles/{puzzle.id}", json={"hint": ""}, cookies=cookies
+        )
+        assert response.status_code == 200
+        assert response.json()["hint"] is None
+        reloaded = client.get(f"/api/admin/puzzles/{puzzle.id}", cookies=cookies)
+        assert reloaded.json()["hint"] is None
+        assert reloaded.json()["has_hint"] is False
+
     def test_can_clear_explanation(self, client, db):
         puzzle = _make_puzzle(db)
         resp = client.put(

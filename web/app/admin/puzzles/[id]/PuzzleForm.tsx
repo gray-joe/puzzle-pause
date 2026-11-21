@@ -214,7 +214,7 @@ export default function PuzzleForm({ puzzle }: Props) {
         try {
             const data = {
                 ...form,
-                hint: form.hint || undefined,
+                hint: form.hint,
                 explanation: form.explanation || null,
             };
             if (isNew) {
