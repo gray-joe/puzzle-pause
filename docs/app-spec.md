@@ -438,15 +438,20 @@ Answer: comma-separated correct order by index e.g. `"2,0,1"`
 
 ### Other established interactive formats
 
-| Type          | Decoded `question` fields                                           | Stored `answer`                                     |
-| ------------- | ------------------------------------------------------------------- | --------------------------------------------------- |
-| `image-word`  | `prompt`, `image_url`                                               | Non-empty text; generic alternatives allowed        |
-| `numgrid`     | `prompt`, `grid` array containing exactly one `null`                | Missing number as text                              |
-| `countdown`   | `prompt`, numeric `target`, `numbers`, `operators`                  | Target as numeric text; numeric comparison in play  |
-| `scrabble`    | `prompt`, `board`, `modifiers`, `rack` arrays                       | `word score`, e.g. `romance 34`                     |
-| `word-wheel`  | `prompt`, `wheels`, each with a `letters` array (`null` for blanks) | Space-separated words, one per wheel                |
-| `clue-reveal` | `prompt`, at least two non-empty `clues`                            | Non-empty text; generic alternatives allowed        |
-| `chess`       | `fen` (optional `prompt`)                                           | Mating move in SAN or UCI; checked with chess rules |
+| Type          | Decoded `question` fields                                           | Stored `answer`                                               |
+| ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `image-word`  | `prompt`, `image_url`                                               | Non-empty text; generic alternatives allowed                  |
+| `numgrid`     | `prompt`, `grid` array containing exactly one `null`                | Missing number as text                                        |
+| `countdown`   | `prompt`, numeric `target`, `numbers`, `operators`                  | Target as numeric text; players submit JSON expression tokens |
+| `scrabble`    | `prompt`, `board`, `modifiers`, `rack` arrays                       | `word score`, e.g. `romance 34`                               |
+| `word-wheel`  | `prompt`, `wheels`, each with a `letters` array (`null` for blanks) | Space-separated words, one per wheel                          |
+| `clue-reveal` | `prompt`, at least two non-empty `clues`                            | Non-empty text; generic alternatives allowed                  |
+| `chess`       | `fen` (optional `prompt`)                                           | Mating move in SAN or UCI; checked with chess rules           |
+
+Countdown submissions encode the selected tiles as a JSON string, for example
+`["50","×","6","+","3","×","2"]`. The server checks allowed operators,
+uses each supplied number at most once, and evaluates the expression with exact
+fractions rather than executing submitted code. A bare target is not a solution.
 
 Clue Reveal's first clue is public immediately; subsequent clues are returned
 through the hint flow. Connections category names are also withheld until

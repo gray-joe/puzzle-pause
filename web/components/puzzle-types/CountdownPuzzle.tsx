@@ -21,7 +21,7 @@ interface CountdownData {
 const DISPLAY_TO_EVAL: Record<string, string> = { '×': '*', '÷': '/' };
 
 function evalExpression(tokens: string[]): number | null {
-    const expr = tokens.map((t) => DISPLAY_TO_EVAL[t] ?? t).join('');
+    const expr = tokens.map((t) => DISPLAY_TO_EVAL[t] ?? t).join(' ');
     if (!/^[\d\s+\-*/().]+$/.test(expr)) return null;
     try {
         // eslint-disable-next-line no-new-func
@@ -81,7 +81,7 @@ export default function CountdownPuzzle({ puzzle, solved, onSubmit, onHint, load
     function handleSubmit() {
         const result = evalExpression(tokens);
         if (result === null) return;
-        onSubmit(String(result));
+        onSubmit(JSON.stringify(tokens));
     }
 
     const result = tokens.length > 0 ? evalExpression(tokens) : null;

@@ -404,7 +404,7 @@ class TestAttempt:
         assert data["correct"] is False
         assert data["incorrect_guesses"] == 1
 
-    def test_countdown_compares_equivalent_numbers(self, client, db):
+    def test_countdown_checks_expression_with_equivalent_target(self, client, db):
         puzzle = Puzzle(
             puzzle_date=date.today().isoformat(),
             puzzle_type="countdown",
@@ -417,7 +417,7 @@ class TestAttempt:
 
         resp = client.post(
             "/api/puzzle/attempt",
-            json={"puzzle_id": puzzle.id, "guess": "306"},
+            json={"puzzle_id": puzzle.id, "guess": '["300", "+", "6"]'},
         )
 
         assert resp.status_code == 200

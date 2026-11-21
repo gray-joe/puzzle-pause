@@ -342,7 +342,7 @@ describe('CountdownPuzzle submission', () => {
         expect(screen.getByTestId('submit-btn')).toBeDisabled();
     });
 
-    it('calls onSubmit with the evaluated result string', async () => {
+    it('calls onSubmit with the expression tiles for server validation', async () => {
         const onSubmit = vi.fn();
         render(
             <CountdownPuzzle
@@ -358,7 +358,22 @@ describe('CountdownPuzzle submission', () => {
         await userEvent.click(screen.getByTestId('number-tile-1')); // 6
 
         await userEvent.click(screen.getByTestId('submit-btn'));
-        expect(onSubmit).toHaveBeenCalledWith('81');
+        expect(onSubmit).toHaveBeenCalledWith(JSON.stringify(['75', '+', '6']));
+    });
+
+    it('does not concatenate adjacent number tiles into a new number', async () => {
+        render(
+            <CountdownPuzzle
+                puzzle={makePuzzle(VALID_QUESTION)}
+                solved={false}
+                onSubmit={() => {}}
+                onHint={() => {}}
+                loading={false}
+            />
+        );
+        await userEvent.click(screen.getByTestId('number-tile-0'));
+        await userEvent.click(screen.getByTestId('number-tile-1'));
+        expect(screen.getByTestId('submit-btn')).toBeDisabled();
     });
 
     it('hides expression area and controls when solved', () => {

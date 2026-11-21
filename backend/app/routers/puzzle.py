@@ -15,6 +15,7 @@ from ..auth import (
     require_user,
 )
 from ..chess_utils import check_chess_answer
+from ..countdown import check_countdown_answer
 from ..database import get_db
 from ..models import Attempt, Puzzle, PuzzleCompletionEvent, User
 from ..codeword import check_codeword_answer
@@ -81,10 +82,7 @@ def _check_puzzle_answer(puzzle: Puzzle, guess: str) -> bool:
     if puzzle.puzzle_type == "image-tap":
         return check_image_tap_answer(guess, puzzle.answer)
     if puzzle.puzzle_type == "countdown":
-        try:
-            return float(guess) == float(puzzle.answer)
-        except ValueError:
-            return False
+        return check_countdown_answer(puzzle.question, guess)
     if puzzle.puzzle_type == "chess":
         try:
             return check_chess_answer(puzzle.question, puzzle.answer, guess)
