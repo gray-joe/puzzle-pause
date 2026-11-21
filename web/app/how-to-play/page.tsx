@@ -142,6 +142,11 @@ export default async function HowToPlayPage() {
                     them.
                 </p>
                 <p>
+                    Match Pairs also saves matches on this browser, for guests and signed-in
+                    players, but does not sync them to other devices. Its How to play instructions
+                    open beside the board without leaving the puzzle.
+                </p>
+                <p>
                     Clearing browser data removes local saves. Guest and account saves are separate,
                     so log in before starting if you want cross-device progress.
                 </p>

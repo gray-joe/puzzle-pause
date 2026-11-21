@@ -35,14 +35,16 @@ export default async function PuzzlePage() {
                     : undefined
             }
         >
-            <div className="content-meta">
-                <Link href="/how-to-play">
-                    <span className="gt" data-testid="how-to-play-link">
-                        &gt;
-                    </span>
-                    How to play
-                </Link>
-            </div>
+            {puzzle?.puzzle_type !== 'match' && (
+                <div className="content-meta">
+                    <Link href="/how-to-play">
+                        <span className="gt" data-testid="how-to-play-link">
+                            &gt;
+                        </span>
+                        How to play
+                    </Link>
+                </div>
+            )}
 
             {error ? (
                 <div className="puzzle-box">
@@ -53,18 +55,6 @@ export default async function PuzzlePage() {
             ) : puzzle ? (
                 <PuzzleActions puzzle={puzzle} isLoggedIn={!!user} userId={user?.id ?? null} />
             ) : null}
-
-            {!user && (
-                <div className="content-meta" style={{ marginTop: 16 }}>
-                    <Link href="/login">
-                        <span className="gt" data-testid="login-link">
-                            &gt;
-                        </span>
-                        Log in
-                    </Link>{' '}
-                    to save your score.
-                </div>
-            )}
         </PageShell>
     );
 }

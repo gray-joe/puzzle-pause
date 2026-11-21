@@ -42,6 +42,47 @@ function makeAttempt(overrides: Partial<AttemptDetail> = {}): AttemptDetail {
     };
 }
 
+describe('result summary', () => {
+    it.each([false, true])(
+        'shows score and duration before the answer, with one guest login CTA (archive %s)',
+        (isArchive) => {
+            render(
+                <ResultPanel
+                    puzzle={makePuzzle()}
+                    attempt={makeAttempt()}
+                    answer="hello"
+                    isArchive={isArchive}
+                    isLoggedIn={false}
+                />
+            );
+            const score = screen.getByTestId('result-score');
+            const duration = screen.getByTestId('result-duration');
+            const answer = screen.getByTestId('result-answer');
+            expect(
+                score.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            expect(
+                duration.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            expect(screen.getAllByRole('link', { name: /Log in/ })).toHaveLength(1);
+            expect(screen.getByTestId('another-puzzle-btn')).toHaveTextContent(
+                'Play another puzzle'
+            );
+        }
+    );
+
+    it.each([null, 'invalid'])('omits elapsed time when opened_at is %s', (opened_at) => {
+        render(
+            <ResultPanel
+                puzzle={makePuzzle()}
+                attempt={makeAttempt({ opened_at })}
+                answer="hello"
+            />
+        );
+        expect(screen.queryByTestId('result-duration')).not.toBeInTheDocument();
+    });
+});
+
 describe('word ladder v2 result display', () => {
     const puzzle = makePuzzle({ puzzle_type: 'word-ladder-v2', question: 'cold, warm' });
 
@@ -134,6 +175,55 @@ describe('connections result display', () => {
         );
         expect(screen.getByTestId('result-answer')).toHaveTextContent('Group 1');
         expect(screen.getByTestId('result-answer')).toHaveTextContent('Group 2');
+    });
+});
+
+describe('result summary', () => {
+    it.each([false, true])(
+        'puts score and duration before the solution (logged in: %s)',
+        (isLoggedIn) => {
+            render(
+                <ResultPanel
+                    puzzle={makePuzzle()}
+                    attempt={makeAttempt()}
+                    answer="hello"
+                    isLoggedIn={isLoggedIn}
+                />
+            );
+            expect(screen.getByTestId('result-duration')).toHaveTextContent('Solved in: 5m');
+            expect(
+                screen
+                    .getByTestId('result-score')
+                    .compareDocumentPosition(screen.getByTestId('result-answer')) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            expect(screen.queryAllByRole('link', { name: /Log in/i })).toHaveLength(
+                isLoggedIn ? 0 : 1
+            );
+        }
+    );
+
+    it('does not show a duration when timestamps are unavailable', () => {
+        render(
+            <ResultPanel
+                puzzle={makePuzzle()}
+                attempt={makeAttempt({ opened_at: undefined })}
+                answer="hello"
+            />
+        );
+        expect(screen.queryByTestId('result-duration')).not.toBeInTheDocument();
+    });
+
+    it('labels give-up duration as time spent rather than a solve', () => {
+        render(
+            <ResultPanel
+                puzzle={makePuzzle()}
+                attempt={makeAttempt({ solved: false, gave_up: true, score: 0 })}
+                answer="hello"
+            />
+        );
+        expect(screen.getByTestId('result-duration')).toHaveTextContent('Time spent: 5m');
+        expect(screen.getByTestId('result-score')).toHaveTextContent('Gave up');
     });
 });
 
@@ -270,7 +360,7 @@ describe('another puzzle button', () => {
         );
 
         const button = screen.getByTestId('another-puzzle-btn');
-        expect(button).toHaveTextContent('Another?');
+        expect(button).toHaveTextContent('Play another puzzle');
         expect(button).toHaveTextContent('Jump to a random, uncompleted puzzle');
 
         await userEvent.click(button);

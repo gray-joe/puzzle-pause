@@ -126,7 +126,7 @@ test('Completed puzzle can jump to another uncompleted puzzle', async ({ page })
     await puzzle.submitAnswer('45');
     await result.expectVisible();
 
-    await expect(result.anotherPuzzleBtn).toContainText('Another?');
+    await expect(result.anotherPuzzleBtn).toContainText('Play another puzzle');
     await expect(result.anotherPuzzleBtn).toContainText('Jump to a random, uncompleted puzzle');
     await result.anotherPuzzleBtn.click();
 

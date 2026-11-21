@@ -22,6 +22,20 @@ type Draft = {
 export function validEntries(puzzle: Puzzle, entries: unknown): entries is ProgressEntries {
     try {
         const data = JSON.parse(puzzle.question);
+        if (puzzle.puzzle_type === 'match') {
+            return (
+                Array.isArray(entries) &&
+                entries.length === data.left.length &&
+                entries.every(
+                    (value) =>
+                        typeof value === 'string' &&
+                        (value === '' ||
+                            (/^(0|[1-9]\d*)$/.test(value) && Number(value) < data.right.length))
+                ) &&
+                new Set(entries.filter((value) => value !== '')).size ===
+                    entries.filter((value) => value !== '').length
+            );
+        }
         if (puzzle.puzzle_type === 'sudoku') {
             return (
                 Array.isArray(entries) &&
@@ -77,7 +91,10 @@ export function usePuzzleProgress({
     onRestore: (metadata: ProgressMetadata) => void;
 }) {
     const enabled =
-        userId !== undefined && ['sudoku', 'crossword', 'codeword'].includes(puzzle.puzzle_type);
+        userId !== undefined &&
+        ['sudoku', 'crossword', 'codeword', 'match'].includes(puzzle.puzzle_type);
+    // Match drafts are device-only; the account progress API supports grids only.
+    const accountSync = userId != null && puzzle.puzzle_type !== 'match';
     const key = `puzzle-progress:v1:${userId ?? 'guest'}:${puzzle.id}`;
     const [ready, setReady] = useState(!enabled);
     const [initialEntries, setInitialEntries] = useState<ProgressEntries | null>(null);
@@ -127,7 +144,7 @@ export function usePuzzleProgress({
     sync.current = async () => {
         if (
             !enabled ||
-            userId == null ||
+            !accountSync ||
             busy.current ||
             done.current ||
             !alive.current ||
@@ -251,7 +268,7 @@ export function usePuzzleProgress({
             let message = local
                 ? 'Progress restored from this device.'
                 : 'Progress saves automatically on this device.';
-            if (userId != null && !done.current) {
+            if (accountSync && !done.current) {
                 try {
                     const remote = await api.progress.get(puzzle.id);
                     if (cancelled) return;
@@ -319,7 +336,7 @@ export function usePuzzleProgress({
             window.removeEventListener('pagehide', flush);
             document.removeEventListener('visibilitychange', flush);
         };
-    }, [enabled, key, puzzle.id, puzzle.question, userId, persist, schedule]);
+    }, [enabled, key, puzzle.id, puzzle.question, accountSync, persist, schedule]);
 
     useEffect(() => {
         if (!enabled || !ready) return;
@@ -352,7 +369,7 @@ export function usePuzzleProgress({
         draft.current.dirty = true;
         const local = persist();
         setStatus(
-            userId == null
+            !accountSync
                 ? local
                     ? 'Progress saved on this device.'
                     : 'Unable to save progress. Keep this page open.'

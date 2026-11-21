@@ -327,6 +327,18 @@ SEED_PUZZLES = [
         "answer": "house|a house|home",
         "hint": "Where you live",
     },
+    {
+        "days_ago": 35,
+        "puzzle_type": "wordsearch",
+        "puzzle_name": "Eight Hidden Animals",
+        "question": "\n".join(
+            " ".join(word.ljust(8, "X"))
+            for word in ["CAT", "DOG", "HEN", "COW", "PIG", "FOX", "OWL", "ANT"]
+        )
+        + "\nFind: 8\nTheme: Animals",
+        "answer": "~CAT DOG HEN COW PIG FOX OWL ANT",
+        "hint": "Each row starts with an animal",
+    },
 ]
 
 SEED_USERS = [

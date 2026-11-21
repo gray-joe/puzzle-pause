@@ -2,6 +2,12 @@
 
 import { useState } from 'react';
 import { Puzzle } from '@/lib/api';
+import {
+    findWordInGrid,
+    parseWordsearchQuestion,
+    wordLocation,
+    wordsearchAnswers,
+} from '@/lib/wordsearch';
 
 interface Props {
     puzzle: Puzzle;
@@ -11,105 +17,151 @@ interface Props {
 }
 
 export default function WordsearchPuzzle({ puzzle, solved, onSubmit, loading }: Props) {
-    // question format: "grid_rows\nFind: N\nTheme: text" (new) or "grid_rows\nFind: WORD" (legacy)
-    const lines = puzzle.question.split('\n');
-    const findLine = lines.find((l) => l.startsWith('Find:') || l.startsWith('find:'));
-    const themeLine = lines.find((l) => l.startsWith('Theme:') || l.startsWith('theme:'));
-    const gridLines = lines.filter(
-        (l) =>
-            !l.startsWith('Find:') &&
-            !l.startsWith('find:') &&
-            !l.startsWith('Theme:') &&
-            !l.startsWith('theme:') &&
-            l.trim()
-    );
-    const findValue = findLine?.replace(/^find:\s*/i, '').trim() ?? '';
-    const isCountFormat = /^\d+$/.test(findValue);
-    const wordCount = isCountFormat ? parseInt(findValue, 10) : 1;
-    const theme = themeLine?.replace(/^theme:\s*/i, '').trim();
+    const data = parseWordsearchQuestion(puzzle.question);
+    const [guesses, setGuesses] = useState<string[]>(() => Array(data.inputCount).fill(''));
+    const entered = guesses.filter((guess) => guess.trim()).length;
 
-    const [guesses, setGuesses] = useState<string[]>(() => Array(wordCount).fill(''));
-
-    const allFilled = guesses.every((g) => g.trim().length > 0);
-
-    function handleGuessChange(index: number, val: string) {
-        const upper = val.replace(/[^a-zA-Z]/g, '').toUpperCase();
-        setGuesses((prev) => prev.map((g, i) => (i === index ? upper : g)));
+    function handleGuessChange(index: number, value: string) {
+        const upper = value.replace(/[^a-zA-Z]/g, '').toUpperCase();
+        setGuesses((prev) => prev.map((guess, i) => (i === index ? upper : guess)));
     }
 
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        if (!allFilled) return;
-        onSubmit(guesses.map((g) => g.trim()).join(' '));
-        setGuesses(Array(wordCount).fill(''));
+    function handleSubmit(event: React.FormEvent) {
+        event.preventDefault();
+        if (loading || entered !== guesses.length) return;
+        onSubmit(guesses.map((guess) => guess.trim()).join(' '));
     }
 
     return (
-        <>
-            <div
-                className="puzzle-box"
-                data-testid="puzzle-question"
-                style={{ flexDirection: 'column' }}
-            >
-                {gridLines.length > 0 ? (
-                    <pre
-                        style={{
-                            fontFamily: 'inherit',
-                            margin: 0,
-                            letterSpacing: '0.3em',
-                            lineHeight: 1.8,
-                            color: 'var(--text)',
-                        }}
-                    >
-                        {gridLines.join('\n')}
-                    </pre>
-                ) : (
-                    <div style={{ fontSize: '1.1em' }}>{puzzle.question}</div>
-                )}
-                {isCountFormat ? (
-                    <div style={{ marginTop: 12, color: 'var(--teal)' }}>
-                        Find {wordCount} {wordCount === 1 ? 'word' : 'words'}
-                        {theme && (
-                            <span style={{ color: 'var(--muted)', marginLeft: 8 }}>— {theme}</span>
-                        )}
-                    </div>
-                ) : findLine ? (
-                    <div style={{ marginTop: 12, color: 'var(--teal)' }}>{findLine}</div>
-                ) : null}
+        <div className="wordsearch-layout">
+            <div className="wordsearch-board" data-testid="puzzle-question">
+                {data.grid ? <WordsearchGrid grid={data.grid} /> : <pre>{data.gridText}</pre>}
+                <div style={{ marginTop: 8, color: 'var(--teal)' }}>
+                    {data.isCountFormat
+                        ? `Find ${data.inputCount} ${data.inputCount === 1 ? 'word' : 'words'}`
+                        : data.findLine}
+                </div>
+                {data.themeLine && <div className="muted">{data.themeLine}</div>}
             </div>
             {!solved && (
-                <form onSubmit={handleSubmit}>
-                    {guesses.map((g, i) => (
-                        <div key={i} className="action-btn">
+                <form onSubmit={handleSubmit} className="wordsearch-answers">
+                    <div className="wordsearch-answer-list">
+                        {guesses.map((guess, i) => (
+                            <label key={i} className="wordsearch-answer">
+                                <span>{i + 1}.</span>
+                                <input
+                                    type="text"
+                                    aria-label={`Found word ${i + 1}`}
+                                    value={guess}
+                                    onChange={(event) => handleGuessChange(i, event.target.value)}
+                                    placeholder="Found word..."
+                                    disabled={loading}
+                                    autoComplete="off"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    data-testid={i === 0 ? 'answer-input' : undefined}
+                                />
+                            </label>
+                        ))}
+                    </div>
+                    <div className="wordsearch-submit">
+                        <span role="status" className="muted" data-testid="wordsearch-progress">
+                            {entered} of {guesses.length} entered
+                        </span>
+                        <button
+                            type="submit"
+                            className="action-btn"
+                            disabled={loading || entered !== guesses.length}
+                            data-testid="submit-btn"
+                        >
                             <span className="gt">&gt;</span>
-                            <input
-                                type="text"
-                                value={g}
-                                onChange={(e) => handleGuessChange(i, e.target.value)}
-                                placeholder="Found word..."
-                                disabled={loading}
-                                autoFocus={i === 0}
-                                data-testid={i === 0 ? 'answer-input' : undefined}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    width: 'calc(100% - 30px)',
-                                    letterSpacing: '0.1em',
-                                }}
-                            />
-                        </div>
-                    ))}
-                    <button
-                        type="submit"
-                        className="action-btn"
-                        disabled={loading || !allFilled}
-                        data-testid="submit-btn"
-                    >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
-                    </button>
+                            {loading ? 'Checking...' : 'Submit'}
+                        </button>
+                    </div>
                 </form>
             )}
-        </>
+        </div>
+    );
+}
+
+function WordsearchGrid({
+    grid,
+    highlighted = new Set<string>(),
+    selected = false,
+}: {
+    grid: string[][];
+    highlighted?: Set<string>;
+    selected?: boolean;
+}) {
+    return (
+        <div className="wordsearch-grid-scroll">
+            <table
+                className="wordsearch-grid"
+                aria-label="Wordsearch grid"
+                data-selected={selected}
+            >
+                <tbody>
+                    {grid.map((row, r) => (
+                        <tr key={r}>
+                            {row.map((letter, c) => (
+                                <td
+                                    key={c}
+                                    aria-label={`Row ${r + 1} column ${c + 1}: ${letter}`}
+                                    data-highlighted={highlighted.has(`${r},${c}`)}
+                                >
+                                    {letter}{' '}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+export function WordsearchSolution({ question, answer }: { question: string; answer: string }) {
+    const { grid } = parseWordsearchQuestion(question);
+    const words = wordsearchAnswers(answer);
+    const [selected, setSelected] = useState<string | null>(null);
+    const paths = words.map((word) => ({ word, cells: grid ? findWordInGrid(grid, word) : null }));
+    const highlighted = new Set(
+        paths
+            .filter(({ word }) => selected === null || word === selected)
+            .flatMap(({ cells }) => cells?.map(({ r, c }) => `${r},${c}`) ?? [])
+    );
+    return (
+        <div className="wordsearch-layout" style={{ marginTop: 12 }}>
+            {grid && (
+                <WordsearchGrid
+                    grid={grid}
+                    highlighted={highlighted}
+                    selected={selected !== null}
+                />
+            )}
+            <div>
+                <p className="muted">
+                    Select a word to isolate its path; select it again to show all words.
+                </p>
+                {paths.map(({ word, cells }) => (
+                    <button
+                        key={word}
+                        className="action-btn wordsearch-word"
+                        aria-pressed={selected === word}
+                        onClick={() => setSelected(selected === word ? null : word)}
+                    >
+                        <strong>{word}</strong>
+                        <span className="muted" style={{ display: 'block' }}>
+                            {wordLocation(cells)}
+                        </span>
+                    </button>
+                ))}
+                <div role="status" className="muted">
+                    {selected
+                        ? `${selected}: ${wordLocation(paths.find(({ word }) => word === selected)?.cells ?? null)}`
+                        : 'Showing all word locations.'}
+                </div>
+            </div>
+        </div>
     );
 }

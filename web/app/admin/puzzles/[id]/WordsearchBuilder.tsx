@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { findWordInGrid } from '@/lib/wordsearch';
 
 interface Props {
     question: string;
@@ -29,47 +30,6 @@ function parseAnswer(answer: string): string[] {
     if (!answer) return [''];
     if (answer.startsWith('~')) return answer.slice(1).split(' ').filter(Boolean);
     return [answer.toUpperCase()];
-}
-
-function findWordInGrid(grid: string[][], word: string): { r: number; c: number }[] | null {
-    const rows = grid.length;
-    const cols = grid[0]?.length ?? 0;
-    const w = word.toUpperCase();
-    const directions = [
-        [0, 1],
-        [0, -1],
-        [1, 0],
-        [-1, 0],
-        [1, 1],
-        [1, -1],
-        [-1, 1],
-        [-1, -1],
-    ];
-    for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-            for (const [dr, dc] of directions) {
-                const cells: { r: number; c: number }[] = [];
-                let match = true;
-                for (let i = 0; i < w.length; i++) {
-                    const nr = r + dr * i;
-                    const nc = c + dc * i;
-                    if (
-                        nr < 0 ||
-                        nr >= rows ||
-                        nc < 0 ||
-                        nc >= cols ||
-                        (grid[nr][nc] ?? '') !== w[i]
-                    ) {
-                        match = false;
-                        break;
-                    }
-                    cells.push({ r: nr, c: nc });
-                }
-                if (match) return cells;
-            }
-        }
-    }
-    return null;
 }
 
 function buildQuestion(grid: string[][], words: string[], theme: string): string {

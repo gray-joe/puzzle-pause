@@ -72,7 +72,7 @@ All v1 features are carried forward. Changes and additions are noted.
     - **wordsearch** — find the hidden word
 - New interactive puzzle types (v2):
     - **order** — drag items into the correct sequence
-    - **match** — drag items to pair/match them
+    - **match** — select a left item, then its partner on the right
     - **connections** — group items into categories
     - **image-tap** — tap/click a region of an image to answer
     - **image-order** — drag image tiles into the correct arrangement
@@ -171,6 +171,14 @@ Unchanged from v1.
 - Authenticated users see completion state; the calendar distinguishes completed
   and given-up dates. A random-uncompleted endpoint supports finding another puzzle.
 - Calendar availability exposes released puzzle IDs/dates, never future puzzles.
+
+### Result presentation (web)
+
+Results show score (or give-up status) and elapsed time before the revealed answer and
+explanation. Elapsed time is omitted when timestamps are unavailable/invalid; give-up
+labels it as time spent. Guests see one login prompt within the puzzle/results flow
+(the site navigation still offers login). The next-puzzle action is **Play another puzzle**.
+Scoring, guest replay and completion restoration behavior are unchanged.
 
 ### 6. Share
 
@@ -370,12 +378,36 @@ CREATE TABLE league_members (
 Simple types (`word`, `math`, `choice`, `ladder`, `wordsearch`) store their
 content as plain text in `question`, consistent with v1. Choice uses
 `prompt|option A|option B|...` with a single answer letter; Wordsearch includes a
-`Find:` section naming the target words. Word Ladder V2 is also text-based (see
-below). Other interactive types store structured JSON in `question`.
+`Find:` section: either a legacy named target (`Find: EARTH`) or a count
+(`Find: 8`), optionally followed by `Theme: Animals`. Word Ladder V2 is also text-based
+(see below). Other interactive types store structured JSON in `question`.
 
 The API's `question` value is a **string containing JSON**, not a nested JSON
 object. The examples below show that string's decoded content. Answer formats
 are type-specific; `|` is a group delimiter for Connections, not alternative answers.
+
+### wordsearch
+
+The question contains letter-grid rows (normally space-separated), a `Find:` line
+and an optional `Theme:` line. `Find: N` requests N answer fields; a legacy named
+`Find: WORD` requests one. Answers are space-separated words, with a leading `~`
+for unordered multi-word answers. Submission encoding and server checking are unchanged.
+
+Web and mobile use a compact two-column answer list, numbered/accessibly labelled
+fields, and an **X of N entered** counter beside Submit. This counts non-empty entries,
+not validated words. All fields must be entered before submitting. Wrong or failed
+submissions retain entries for correction/retry; this is not navigation/reload autosave.
+Web places board and answers side by side when the viewport is wide enough, stacked
+on small screens; wide grids scroll instead of widening the page.
+
+After solving or giving up, both clients show the grid with answer locations highlighted.
+Selecting a word isolates its path; selecting it again restores all highlights. Visible
+start/end row and column coordinates provide a non-colour location description. Words
+may run horizontally, vertically, diagonally or backwards. The format contains no
+coordinates, so clients deterministically show the first valid occurrence, not a guaranteed
+authored placement. Malformed grids/missing words retain a readable answer list with
+**Location unavailable**. Answer words/paths are derived only from revealed result data,
+not used to judge live guesses. No backend, database or mobile wire-contract changes.
 
 ### order
 
@@ -399,6 +431,13 @@ Answer: comma-separated correct order by index e.g. `"3,2,1,0"`
 ```
 
 Answer: comma-separated right-side indices for each left item e.g. `"1,0,2"`
+
+The web player includes expandable instructions beside the board, announced selection,
+direct keyboard focus from a selected left item to the answers, and a matched counter
+beside Submit Matches. Every item needs a unique partner before submission. Matches and
+timer/penalty metadata save locally across daily/archive navigation and reloads, scoped
+to the guest or account and puzzle ID. Match drafts are device-only, not account-synced;
+mobile match persistence is unchanged. See [saved progress](saved-progress.md).
 
 ### connections
 

@@ -9,6 +9,40 @@ function rightBtn(page: any, name: string) {
     return page.getByRole('button', { name, exact: true });
 }
 
+test('guest matches survive inline help, reload and navigation with keyboard answer access', async ({
+    page,
+}) => {
+    await page.goto('/archive/7');
+    const france = page.getByRole('button', { name: /France/ });
+    await expect(france).toBeVisible();
+    await france.focus();
+    await page.keyboard.press('Enter');
+    await expect(france).toHaveAttribute('aria-pressed', 'true');
+    await expect(rightBtn(page, 'Canberra')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(rightBtn(page, 'Paris')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(france).toBeFocused();
+    await expect(france).toContainText('→ Paris');
+    await page.getByText('How to play', { exact: true }).click();
+    await expect(france).toContainText('→ Paris');
+    await expect(page.getByTestId('match-progress')).toHaveText('1 of 4 matched');
+    const openedAt = await page.evaluate(
+        () => JSON.parse(localStorage.getItem('puzzle-progress:v1:guest:7')!).metadata.opened_at
+    );
+    await page.reload();
+    await expect(france).toContainText('→ Paris');
+    await page.getByRole('link', { name: /Back to archive/ }).click();
+    await expect(page).toHaveURL(/\/archive$/);
+    await page.goBack();
+    await expect(france).toContainText('→ Paris');
+    expect(
+        await page.evaluate(
+            () => JSON.parse(localStorage.getItem('puzzle-progress:v1:guest:7')!).metadata.opened_at
+        )
+    ).toBe(openedAt);
+});
+
 test('match puzzle renders with prompt, items, and disabled submit', async ({ page }) => {
     const puzzle = new PuzzlePage(page);
 

@@ -20,7 +20,7 @@ All 24 player-facing puzzle types have dedicated archive specs. Seed archive IDs
 | math          | `math.spec.ts`         | 12         | render, numeric input, wrong guess, hint, solve |
 | ladder        | `ladder.spec.ts`       | 5          | render, blanks, validation, wrong guess, hint, solve |
 | choice        | `choice.spec.ts`       | 17         | render, wrong/correct option, hint, solve |
-| wordsearch    | `wordsearch.spec.ts`   | 18         | render, uppercase input, wrong guess, hint, solve |
+| wordsearch    | `wordsearch.spec.ts`, `wordsearch-compact.spec.ts` | 18, 37 | legacy single word; eight-word guest/account layout and counters, wrong/failed-request retention, solve/give-up locations, path selection, authenticated result reload |
 | word-wheel    | `word-wheel.spec.ts`   | 19         | render, dual inputs, Enter submit, hint, solve |
 | connections   | `connections.spec.ts`  | 20         | render, grouping, wrong/correct submit, solve |
 | order         | `order.spec.ts`        | 21         | render, reorder, wrong/correct submit, solve |
@@ -30,7 +30,7 @@ All 24 player-facing puzzle types have dedicated archive specs. Seed archive IDs
 | clue-reveal   | `clue-reveal.spec.ts`  | 25         | render, progressive clues, wrong guess, solve |
 | image-word    | `image-word.spec.ts`   | 26         | render, wrong guess, solve |
 | numgrid       | `numgrid.spec.ts`      | 6          | render, numeric input, hint, solve |
-| match         | `match.spec.ts`        | 7          | render, pairing, wrong/correct submit, solve |
+| match         | `match.spec.ts`        | 7          | render, pairing, wrong/correct submit, solve; guest inline help, keyboard answer focus, match counter, reload/navigation draft and timer restoration |
 | scrabble      | `scrabble.spec.ts`     | 11         | render, modifiers, hint, solve |
 | chess         | `chess.spec.ts`        | 27         | render, wrong move, hint, mating move |
 | word-ladder-v2 | `word-ladder-v2.spec.ts` | 28       | row editing, realtime hints, valid paths, redundant final word |
@@ -72,6 +72,18 @@ PYTHON="$(pwd)/backend/.venv/bin/python" make web-test ARGS='e2e/specs/puzzle-pr
 
 As with the full suite, startup seeding recreates only `data/e2e.db` before running. Autosave browser coverage currently exercises archive pages; it does not change the shared daily puzzle to simulate a daily-to-archive date rollover.
 
+## Compact wordsearch
+
+`wordsearch-compact.spec.ts` uses seeded eight-word Wordsearch (37), appended without
+changing existing seed IDs. It checks mobile-width two-column layout, 44px fields,
+Submit proximity to the board, desktop/narrow large-text layouts, page overflow,
+entered counts, guest/account wrong and
+503 retry retention, highlighted solution selection, give-up, and account result reload.
+The legacy single-word fixture (18) remains covered in `wordsearch.spec.ts`. Unit tests
+in both clients cover all eight directions, overlapping/repeated occurrences, malformed
+or unlocatable words, and daily/archive retry behavior on web. Native layout, keyboard,
+font scaling and screen-reader behavior still need real-device smoke testing.
+
 ## Known gaps
 
 These areas are intentionally not covered by Playwright today:
@@ -80,6 +92,7 @@ These areas are intentionally not covered by Playwright today:
 - **Connections daily puzzle**: archive coverage exists; daily-play flows for connections are only indirectly exercised via guest/admin paths.
 - **Other browser engines and real devices**: CI and local config use mobile Chromium (Pixel 7 emulation), not WebKit or physical devices. Image-tap uses an even-sized 400 × 800 mobile viewport for its exact-coordinate solve test.
 - **Guest solved-attempt restoration**: guest solves are not restored as saved attempts by the current API; persisted guest give-up behavior is covered instead.
+- **Full-document Back navigation**: Match draft coverage verifies inline help, reload, and client-side navigation to Archive followed by browser Back. An exploratory full-document navigation to `/how-to-play` followed by Back stalled at the saved-progress loading state under the Next.js dev server; production behavior for that path remains unverified.
 - **Broader integration**: authoring-to-non-admin-play journeys, pagination boundaries, authentication error recovery, and systematic accessibility checks remain gaps.
 
 Seeded image-tap and image-order puzzles use local SVG assets, avoiding missing or external image dependencies. Image-tap currently checks exact four-decimal coordinate strings, not a tolerance radius.

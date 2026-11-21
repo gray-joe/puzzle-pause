@@ -161,6 +161,83 @@ a .gt {
     color: var(--teal);
 }
 
+/* Compact wordsearch board and answers */
+.wordsearch-layout {
+    display: grid;
+    gap: 12px;
+    align-items: start;
+}
+.wordsearch-board {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+    min-width: 0;
+}
+.wordsearch-grid-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.wordsearch-grid {
+    border-collapse: separate;
+    border-spacing: 2px;
+    margin: 0 auto;
+}
+.wordsearch-grid td {
+    min-width: 24px;
+    height: 28px;
+    padding: 2px;
+    text-align: center;
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+.wordsearch-grid td[data-highlighted='true'] {
+    background: var(--teal);
+    color: var(--bg);
+    font-weight: bold;
+}
+.wordsearch-grid[data-selected='true'] td[data-highlighted='true'] {
+    border-color: var(--text);
+}
+.wordsearch-answer-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.wordsearch-answer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.wordsearch-answer input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px;
+}
+.wordsearch-submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.wordsearch-submit .action-btn {
+    width: auto;
+    margin: 8px 0 0;
+    padding: 10px 16px;
+}
+.wordsearch-word {
+    padding: 8px;
+}
+@media (min-width: 640px) {
+    .wordsearch-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
 /* Word ladder v2 grid */
 .ladder-grid-row {
     align-items: center;

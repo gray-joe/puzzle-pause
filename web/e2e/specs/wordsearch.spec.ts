@@ -83,7 +83,13 @@ test('submitting the correct answer solves the puzzle', async ({ page }) => {
 
     await result.expectVisible();
     await expect(result.score).not.toHaveText('0');
-    await result.expectAnswer('EARTH');
+    await expect(page.getByTestId('result-answer')).toContainText(
+        'Congratulations! The solution was:'
+    );
+    await expect(
+        page.getByRole('button', { name: /EARTH Row 3 column 1 to row 3 column 5/ })
+    ).toBeVisible();
+    await expect(page.locator('[data-highlighted="true"]')).toHaveCount(5);
 
     await expect(page.getByTestId('answer-input')).not.toBeVisible();
     await expect(page.getByTestId('submit-btn')).not.toBeVisible();

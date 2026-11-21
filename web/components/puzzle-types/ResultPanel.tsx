@@ -9,6 +9,7 @@ import { SudokuSolution } from './SudokuPuzzle';
 import { CodewordSolution } from './CodewordPuzzle';
 import { WordSquareSolution } from './WordSquarePuzzle';
 import { NumberSquareSolution } from './NumberSquarePuzzle';
+import { WordsearchSolution } from './WordsearchPuzzle';
 
 interface Props {
     puzzle: Puzzle;
@@ -128,6 +129,7 @@ const SOLUTION_VIEWS: Record<string, React.ComponentType<{ question: string; ans
     codeword: CodewordSolution,
     sudoku: SudokuSolution,
     crossword: CrosswordSolution,
+    wordsearch: WordsearchSolution,
 };
 
 export default function ResultPanel({
@@ -213,6 +215,24 @@ export default function ResultPanel({
 
     return (
         <div style={{ marginTop: 24 }} data-testid="result-panel">
+            <div className="puzzle-box" style={{ flexDirection: 'column' }}>
+                <div
+                    style={{
+                        fontSize: gaveUp ? '2em' : '3em',
+                        color: 'var(--teal)',
+                        fontWeight: 'bold',
+                    }}
+                    data-testid="result-score"
+                >
+                    {gaveUp ? 'Gave up' : attempt.score}
+                </div>
+                {!gaveUp && <div className="muted">points</div>}
+                {duration && (
+                    <div className="muted" data-testid="result-duration">
+                        {gaveUp ? 'Time spent' : 'Solved in'}: {duration}
+                    </div>
+                )}
+            </div>
             {SolutionView && answer ? (
                 <div style={{ marginBottom: 16 }} data-testid="result-answer">
                     {gaveUp ? 'The solution was:' : 'Congratulations! The solution was:'}
@@ -280,21 +300,6 @@ export default function ResultPanel({
                 )
             )}
 
-            {/* Score box */}
-            <div className="puzzle-box" style={{ flexDirection: 'column' }}>
-                <div
-                    style={{
-                        fontSize: gaveUp ? '2em' : '3em',
-                        color: 'var(--teal)',
-                        fontWeight: 'bold',
-                    }}
-                    data-testid="result-score"
-                >
-                    {gaveUp ? 'Gave up' : attempt.score}
-                </div>
-                {!gaveUp && <div className="muted">points</div>}
-            </div>
-
             {isLoggedIn && !gaveUp && (
                 <div style={{ marginTop: 16 }}>
                     {completedStr && (
@@ -342,7 +347,7 @@ export default function ResultPanel({
 
             {!isLoggedIn && (
                 <div className="muted" style={{ marginBottom: 16 }}>
-                    <Link href="/login">Log in</Link> to save your scores and compete in leagues.
+                    <Link href="/login">Log in to save your scores and compete in leagues.</Link>
                 </div>
             )}
 
@@ -360,7 +365,7 @@ export default function ResultPanel({
                 <span className="gt">&gt;</span>
                 <span>
                     <span style={{ display: 'block', fontSize: '1.5em', fontWeight: 700 }}>
-                        {anotherLoading ? 'Finding one...' : 'Another?'}
+                        {anotherLoading ? 'Finding one...' : 'Play another puzzle'}
                     </span>
                     <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>
                         Jump to a random, uncompleted puzzle
@@ -380,16 +385,6 @@ export default function ResultPanel({
                     style={{ display: 'block', marginTop: 0 }}
                 >
                     <span className="gt">&gt;</span>View Leagues
-                </Link>
-            )}
-
-            {!isLoggedIn && (
-                <Link
-                    href="/login"
-                    className="action-btn"
-                    style={{ display: 'block', marginTop: 0 }}
-                >
-                    <span className="gt">&gt;</span>Login
                 </Link>
             )}
         </div>

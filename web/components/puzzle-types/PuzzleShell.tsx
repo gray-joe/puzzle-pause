@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Puzzle, AttemptDetail, AttemptResult, ProgressEntries } from '@/lib/api';
 import { usePuzzleProgress } from '@/lib/usePuzzleProgress';
 import WordPuzzle from './WordPuzzle';
@@ -321,6 +322,7 @@ export default function PuzzleShell({
                     {progress.ready &&
                         !progress.conflict &&
                         progressUserId != null &&
+                        puzzle.puzzle_type !== 'match' &&
                         /unavailable|Unable/.test(progress.status) && (
                             <button className="action-btn secondary" onClick={progress.retry}>
                                 Retry sync
@@ -392,6 +394,15 @@ export default function PuzzleShell({
                     <span className="muted"> (score 0)</span>
                 </button>
             </div>
+
+            {!isLoggedIn && !isArchive && (
+                <div className="content-meta" style={{ marginTop: 16 }}>
+                    <Link href="/login" data-testid="login-link">
+                        Log in
+                    </Link>{' '}
+                    to save your score.
+                </div>
+            )}
 
             {feedback && (
                 <div className="error" style={{ marginTop: 12 }} data-testid="puzzle-feedback">

@@ -284,6 +284,55 @@ describe('hybrid puzzle progress', () => {
         spy.mockRestore();
     });
 
+    it.each([
+        [['', '1'], true],
+        [['0', '1'], true],
+        [['1', '1'], false],
+        [['-1', ''], false],
+        [['2', ''], false],
+        [['01', ''], false],
+        [[0, ''], false],
+        [[''], false],
+    ])('validates match draft %j as %s', (entries, valid) => {
+        const match = {
+            ...puzzle,
+            puzzle_type: 'match',
+            question: JSON.stringify({ left: ['A', 'B'], right: ['C', 'D'] }),
+        };
+        expect(validEntries(match, entries)).toBe(valid);
+    });
+
+    it('isolates account match drafts from other accounts and guests without calling the API', async () => {
+        const match = {
+            ...puzzle,
+            puzzle_type: 'match',
+            question: JSON.stringify({ left: ['A', 'B'], right: ['C', 'D'] }),
+        };
+        function mount(userId: number | null) {
+            return renderHook(() =>
+                usePuzzleProgress({
+                    puzzle: match,
+                    userId,
+                    completed: false,
+                    metadata: meta,
+                    onRestore: vi.fn(),
+                })
+            );
+        }
+        const first = mount(7);
+        await waitFor(() => expect(first.result.current.ready).toBe(true));
+        act(() => first.result.current.changeEntries(['1', '']));
+        first.unmount();
+        for (const owner of [null, 8, 7]) {
+            const next = mount(owner);
+            await waitFor(() => expect(next.result.current.ready).toBe(true));
+            expect(next.result.current.initialEntries).toEqual(owner === 7 ? ['1', ''] : null);
+            next.unmount();
+        }
+        expect(api.progress.get).not.toHaveBeenCalled();
+        expect(api.progress.save).not.toHaveBeenCalled();
+    });
+
     it('validates restored grids and codeword givens', () => {
         expect(validEntries(puzzle, ['9'])).toBe(false);
         const given = { ...puzzle, question: JSON.stringify({ grid: '1' + '0'.repeat(80) }) };

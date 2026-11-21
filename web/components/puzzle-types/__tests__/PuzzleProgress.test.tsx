@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PuzzleShell from '../PuzzleShell';
-import { Puzzle } from '@/lib/api';
+import { api, Puzzle } from '@/lib/api';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 beforeEach(() => localStorage.clear());
@@ -67,6 +67,62 @@ function mount(puzzle: Puzzle, archive = false) {
 }
 
 describe('puzzle autosave integration', () => {
+    it.each([null, 7])(
+        'restores match drafts and guest metadata across daily/archive for owner %s',
+        async (owner) => {
+            const puzzle = {
+                ...base,
+                puzzle_type: 'match',
+                question: JSON.stringify({
+                    prompt: 'Match',
+                    left: ['Zeus', 'Hermes'],
+                    right: ['Jupiter', 'Mercury'],
+                }),
+            };
+            const get = vi.spyOn(api.progress, 'get');
+            const save = vi.spyOn(api.progress, 'save');
+            const onAttempt = vi.fn().mockResolvedValue({ correct: false });
+            const props = {
+                puzzle,
+                progressUserId: owner,
+                isLoggedIn: owner !== null,
+                onAttempt,
+                onHint: vi.fn().mockResolvedValue({ hint: 'A hint', total_hints: 1 }),
+                onGiveUp: vi.fn().mockResolvedValue({ gave_up: true, answer: '0,1' }),
+            };
+            const first = render(<PuzzleShell {...props} />);
+            await screen.findByText('0 of 2 matched');
+            fireEvent.click(screen.getByRole('button', { name: /Zeus/ }));
+            fireEvent.click(screen.getByRole('button', { name: 'Jupiter' }));
+            fireEvent.click(screen.getByRole('button', { name: /Hermes/ }));
+            fireEvent.click(screen.getByRole('button', { name: 'Mercury' }));
+            fireEvent.click(screen.getByTestId('submit-btn'));
+            await screen.findByText('Wrong. 1 incorrect guess.');
+            fireEvent.click(screen.getByTestId('hint-btn'));
+            await screen.findByTestId('hint');
+            const key = `puzzle-progress:v1:${owner ?? 'guest'}:987`;
+            const before = JSON.parse(localStorage.getItem(key)!);
+            first.unmount();
+            render(<PuzzleShell {...props} isArchive />);
+            await screen.findByText('2 of 2 matched');
+            expect(screen.getByRole('button', { name: /Zeus/ })).toHaveTextContent('→ Jupiter');
+            expect(screen.getByTestId('hint')).toHaveTextContent('A hint');
+            fireEvent.click(screen.getByTestId('submit-btn'));
+            await waitFor(() =>
+                expect(onAttempt).toHaveBeenLastCalledWith('0,1', before.metadata.opened_at, {
+                    incorrect_guesses: 1,
+                    hints_used: 1,
+                })
+            );
+            expect(get).not.toHaveBeenCalled();
+            expect(save).not.toHaveBeenCalled();
+            fireEvent.click(screen.getByTestId('give-up-btn'));
+            await screen.findByTestId('result-panel');
+            expect(localStorage.getItem(key)).toBeNull();
+            get.mockRestore();
+            save.mockRestore();
+        }
+    );
     it.each(cases)(
         'restores $puzzle.puzzle_type entries when reopening in the archive',
         async ({ puzzle, cell, key }) => {
@@ -88,6 +144,30 @@ describe('puzzle autosave integration', () => {
             ).toBe(before.metadata.opened_at);
         }
     );
+
+    it('clears a match draft after solving', async () => {
+        const puzzle = {
+            ...base,
+            puzzle_type: 'match',
+            question: JSON.stringify({ prompt: 'Match', left: ['Zeus'], right: ['Jupiter'] }),
+        };
+        render(
+            <PuzzleShell
+                puzzle={puzzle}
+                progressUserId={null}
+                onAttempt={vi.fn().mockResolvedValue({ correct: true, score: 100, answer: '0' })}
+                onHint={vi.fn()}
+                onGiveUp={vi.fn()}
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: /Zeus/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Jupiter' }));
+        expect(localStorage.getItem('puzzle-progress:v1:guest:987')).not.toBeNull();
+        fireEvent.click(screen.getByTestId('submit-btn'));
+        await screen.findByTestId('result-panel');
+        expect(localStorage.getItem('puzzle-progress:v1:guest:987')).toBeNull();
+        expect(screen.getAllByRole('link', { name: /Log in/ })).toHaveLength(1);
+    });
 
     it('clears the draft after giving up', async () => {
         mount(base);
