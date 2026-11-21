@@ -1,6 +1,6 @@
 import re
 from math import hypot
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 _LONDON = ZoneInfo("Europe/London")
@@ -117,6 +117,11 @@ def calculate_archive_score(
         - 10,
         10,
     )
+
+
+def get_week_start(puzzle_date: str) -> str:
+    day = date.fromisoformat(puzzle_date)
+    return (day - timedelta(days=day.weekday())).isoformat()
 
 
 def get_puzzle_date() -> str:

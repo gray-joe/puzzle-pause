@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from ..auth import generate_invite_code, require_user
 from ..database import get_db
 from ..models import League, LeagueMember
+from ..puzzle import get_puzzle_date, get_week_start
 from ..schemas import (
     CreateLeagueRequest,
     JoinLeagueRequest,
@@ -24,7 +25,7 @@ LEADERBOARD_SQL_TODAY = """
 SELECT u.id, COALESCE(u.display_name, u.email), u.email, COALESCE(a.score, -1) as score
 FROM league_members lm
 JOIN users u ON lm.user_id = u.id
-LEFT JOIN puzzles p ON p.puzzle_date = date('now')
+LEFT JOIN puzzles p ON p.puzzle_date = :today
 LEFT JOIN attempts a ON a.user_id = u.id AND a.puzzle_id = p.id AND a.solved = 1
 WHERE lm.league_id = :league_id
 ORDER BY
@@ -37,8 +38,8 @@ LEADERBOARD_SQL_WEEKLY = """
 SELECT u.id, COALESCE(u.display_name, u.email), u.email, COALESCE(SUM(a.score), 0) as total_score
 FROM league_members lm
 JOIN users u ON lm.user_id = u.id
-LEFT JOIN puzzles p ON p.puzzle_date >= date('now', 'weekday 0', '-6 days')
-  AND p.puzzle_date <= date('now')
+LEFT JOIN puzzles p ON p.puzzle_date >= :week_start
+  AND p.puzzle_date <= :today
 LEFT JOIN attempts a ON a.user_id = u.id AND a.puzzle_id = p.id AND a.solved = 1
 WHERE lm.league_id = :league_id
 GROUP BY u.id
@@ -57,7 +58,11 @@ ORDER BY total_score DESC, COALESCE(u.display_name, u.email) ASC
 
 
 def _run_leaderboard(db: Session, league_id: int, sql: str) -> list[LeaderboardEntry]:
-    rows = db.execute(text(sql), {"league_id": league_id}).fetchall()
+    today = get_puzzle_date()
+    rows = db.execute(
+        text(sql),
+        {"league_id": league_id, "today": today, "week_start": get_week_start(today)},
+    ).fetchall()
     entries = []
     prev_score = None
     rank = 0

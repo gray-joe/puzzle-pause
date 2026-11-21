@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from ..auth import GUEST_SESSION_COOKIE, get_current_user, require_user
 from ..database import get_db
+from ..puzzle import get_puzzle_date, get_week_start
+from .puzzle import _get_streak
 from ..schemas import (
     AccountResponse,
     AccountStatsResponse,
@@ -27,6 +29,7 @@ def _parse_date_param(value: str) -> str:
 
 
 def _get_stats(user_id: int, db: Session) -> AccountStatsResponse:
+    today = get_puzzle_date()
     row = db.execute(
         text(
             "SELECT COALESCE(SUM(score), 0), COUNT(*), COALESCE(AVG(score), 0) "
@@ -44,10 +47,10 @@ def _get_stats(user_id: int, db: Session) -> AccountStatsResponse:
                 "SELECT COALESCE(SUM(a.score), 0) "
                 "FROM attempts a JOIN puzzles p ON a.puzzle_id = p.id "
                 "WHERE a.user_id = :uid AND a.solved = 1 "
-                "AND p.puzzle_date >= date('now', 'weekday 0', '-6 days') "
-                "AND p.puzzle_date <= date('now')"
+                "AND p.puzzle_date >= :week_start "
+                "AND p.puzzle_date <= :today"
             ),
-            {"uid": user_id},
+            {"uid": user_id, "today": today, "week_start": get_week_start(today)},
         ).scalar()
         or 0
     )
@@ -71,40 +74,10 @@ def _get_stats(user_id: int, db: Session) -> AccountStatsResponse:
     today_score = db.execute(
         text(
             "SELECT a.score FROM attempts a JOIN puzzles p ON a.puzzle_id = p.id "
-            "WHERE a.user_id = :uid AND a.solved = 1 AND p.puzzle_date = date('now')"
+            "WHERE a.user_id = :uid AND a.solved = 1 AND p.puzzle_date = :today"
         ),
-        {"uid": user_id},
+        {"uid": user_id, "today": today},
     ).scalar()
-
-    streak_rows = db.execute(
-        text(
-            "SELECT DISTINCT p.puzzle_date FROM attempts a "
-            "JOIN puzzles p ON a.puzzle_id = p.id "
-            "WHERE a.user_id = :uid AND a.solved = 1 AND a.source = 'daily' "
-            "ORDER BY p.puzzle_date DESC "
-            "LIMIT 365"
-        ),
-        {"uid": user_id},
-    ).fetchall()
-
-    from datetime import date, timedelta
-
-    streak = 0
-    today = date.today()
-    expected = None
-    for (d,) in streak_rows:
-        puzzle_day = date.fromisoformat(d)
-        if expected is None:
-            if puzzle_day >= today - timedelta(days=1):
-                expected = puzzle_day - timedelta(days=1)
-                streak = 1
-            else:
-                break
-        elif puzzle_day == expected:
-            streak += 1
-            expected -= timedelta(days=1)
-        else:
-            break
 
     return AccountStatsResponse(
         puzzles_solved=puzzles_solved,
@@ -113,7 +86,7 @@ def _get_stats(user_id: int, db: Session) -> AccountStatsResponse:
         weekly_total=weekly,
         today_score=today_score,
         percentile=percentile,
-        streak=streak,
+        streak=_get_streak(user_id, db),
     )
 
 
@@ -236,7 +209,9 @@ def delete_account(
         {"uid": user.id, "email": user.email},
     )
     db.execute(text("DELETE FROM sessions WHERE user_id = :uid"), {"uid": user.id})
-    db.execute(text("DELETE FROM puzzle_progress WHERE user_id = :uid"), {"uid": user.id})
+    db.execute(
+        text("DELETE FROM puzzle_progress WHERE user_id = :uid"), {"uid": user.id}
+    )
     db.execute(text("DELETE FROM attempts WHERE user_id = :uid"), {"uid": user.id})
     db.execute(
         text("DELETE FROM puzzle_completion_events WHERE user_id = :uid"),

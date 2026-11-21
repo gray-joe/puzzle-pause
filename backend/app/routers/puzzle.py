@@ -1,9 +1,5 @@
 import json
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
-
-_LONDON = ZoneInfo("Europe/London")
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -145,7 +141,7 @@ def _get_streak(user_id: int, db: Session) -> int:
         {"uid": user_id},
     ).fetchall()
     streak = 0
-    today = datetime.now(_LONDON).date()
+    today = date.fromisoformat(get_puzzle_date())
     expected = None
     for (d,) in rows:
         puzzle_day = date.fromisoformat(d)
