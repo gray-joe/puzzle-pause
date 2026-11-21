@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Puzzle, AttemptDetail, AttemptResult } from '@/lib/api';
+import { Puzzle, AttemptDetail, AttemptResult, ProgressEntries } from '@/lib/api';
+import { usePuzzleProgress } from '@/lib/usePuzzleProgress';
 import WordPuzzle from './WordPuzzle';
 import MathPuzzle from './MathPuzzle';
 import LadderPuzzle from './LadderPuzzle';
@@ -21,6 +22,11 @@ import ClueRevealPuzzle from './ClueRevealPuzzle';
 import ChessPuzzle from './ChessPuzzle';
 import WordLadderV2Puzzle from './WordLadderV2Puzzle';
 import CrosswordPuzzle from './CrosswordPuzzle';
+import SudokuPuzzle from './SudokuPuzzle';
+import CodewordPuzzle from './CodewordPuzzle';
+import WordSquarePuzzle from './WordSquarePuzzle';
+import NumberSquarePuzzle from './NumberSquarePuzzle';
+import CanvasPuzzle from './CanvasPuzzle';
 import ResultPanel from './ResultPanel';
 
 interface Props {
@@ -28,6 +34,7 @@ interface Props {
     initialAttempt?: AttemptDetail;
     isArchive?: boolean;
     isLoggedIn?: boolean;
+    progressUserId?: number | null;
     onAttempt: (
         guess: string,
         openedAt: string,
@@ -61,6 +68,7 @@ export default function PuzzleShell({
     initialAttempt,
     isArchive,
     isLoggedIn,
+    progressUserId,
     onAttempt,
     onHint,
     onGiveUp,
@@ -77,6 +85,7 @@ export default function PuzzleShell({
     const [totalHints, setTotalHints] = useState<number>(puzzle.total_hints ?? 0);
     const [loading, setLoading] = useState(false);
     const [answer, setAnswer] = useState<string | null>((puzzle as any).answer ?? null);
+    const [submittedAnswer, setSubmittedAnswer] = useState<string | null>(null);
     const [puzzleQuestion, setPuzzleQuestion] = useState(puzzle.question);
     const [explanation, setExplanation] = useState<string | null>(puzzle.explanation ?? null);
     const [streak, setStreak] = useState<number | null>(null);
@@ -84,12 +93,31 @@ export default function PuzzleShell({
     const [incorrectGuesses, setIncorrectGuesses] = useState(
         initialAttempt?.incorrect_guesses ?? 0
     );
-    const [openedAt] = useState(() => initialAttempt?.opened_at ?? new Date().toISOString());
+    const [openedAt, setOpenedAt] = useState(
+        () => initialAttempt?.opened_at ?? new Date().toISOString()
+    );
 
     const solved = attempt?.solved ?? false;
     const gaveUp = attempt?.gave_up ?? false;
     const completed = solved || gaveUp;
     const statsLines = completionStatsLines(puzzle);
+    const progress = usePuzzleProgress({
+        puzzle,
+        userId: progressUserId,
+        completed,
+        metadata: {
+            opened_at: openedAt,
+            incorrect_guesses: incorrectGuesses,
+            hint,
+            hint_used: hintUsed ? 1 : 0,
+        },
+        onRestore: (saved) => {
+            setOpenedAt(saved.opened_at);
+            setIncorrectGuesses(saved.incorrect_guesses);
+            setHint(saved.hint);
+            setHintUsed(saved.hint_used > 0);
+        },
+    });
 
     async function submitGuess(guess: string) {
         if (completed || loading) return;
@@ -115,6 +143,7 @@ export default function PuzzleShell({
                 setExplanation(result.explanation ?? null);
                 setStreak(null);
             } else if (result.correct) {
+                setSubmittedAnswer(guess);
                 setAttempt({
                     solved: true,
                     gave_up: false,
@@ -208,6 +237,8 @@ export default function PuzzleShell({
         loading,
         hint,
         hintsRevealed,
+        initialEntries: progress.initialEntries,
+        onProgress: progress.enabled ? progress.changeEntries : undefined,
     };
 
     if (completed && attempt) {
@@ -248,6 +279,7 @@ export default function PuzzleShell({
                     puzzle={{ ...puzzle, question: puzzleQuestion, explanation }}
                     attempt={attempt}
                     answer={answer}
+                    submittedAnswer={submittedAnswer}
                     streak={streak}
                     isArchive={isArchive}
                     isLoggedIn={isLoggedIn}
@@ -280,14 +312,61 @@ export default function PuzzleShell({
                 </div>
             )}
 
-            <PuzzleTypeRenderer type={puzzle.puzzle_type} {...puzzleProps} />
+            {progress.enabled && (
+                <div className="content-meta muted" data-testid="progress-status" role="status">
+                    {!progress.ready ? 'Loading saved progress…' : progress.status} The scoring
+                    timer continues while you are away.
+                    {progress.ready &&
+                        !progress.conflict &&
+                        progressUserId != null &&
+                        /unavailable|Unable/.test(progress.status) && (
+                            <button className="action-btn secondary" onClick={progress.retry}>
+                                Retry sync
+                            </button>
+                        )}
+                </div>
+            )}
+            {progress.conflict && (
+                <div className="content-meta" data-testid="progress-conflict">
+                    {progress.conflict.completed ||
+                    progress.conflict.question !== puzzle.question ? (
+                        <button className="action-btn" onClick={() => window.location.reload()}>
+                            Reload puzzle
+                        </button>
+                    ) : (
+                        <>
+                            <p>Choose which copy to keep. The other copy will be replaced.</p>
+                            <button
+                                className="action-btn"
+                                onClick={() => progress.resolveConflict(true)}
+                            >
+                                Use account progress
+                            </button>
+                            <button
+                                className="action-btn secondary"
+                                onClick={() => progress.resolveConflict(false)}
+                            >
+                                Keep this device’s progress
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+            {progress.ready && (
+                <PuzzleTypeRenderer
+                    key={progress.generation}
+                    type={puzzle.puzzle_type}
+                    {...puzzleProps}
+                    loading={loading || !!progress.conflict}
+                />
+            )}
 
             <div style={{ marginTop: 8 }}>
                 {showHintBtn && (
                     <button
                         className="action-btn secondary"
                         onClick={revealHint}
-                        disabled={loading}
+                        disabled={loading || !progress.ready || !!progress.conflict}
                         data-testid="hint-btn"
                     >
                         <span className="gt">&gt;</span>
@@ -303,7 +382,7 @@ export default function PuzzleShell({
                 <button
                     className="action-btn secondary"
                     onClick={giveUp}
-                    disabled={loading}
+                    disabled={loading || !progress.ready || !!progress.conflict}
                     data-testid="give-up-btn"
                 >
                     <span className="gt">&gt;</span>
@@ -340,6 +419,8 @@ function PuzzleTypeRenderer(props: {
     loading: boolean;
     hint: string | null;
     hintsRevealed: number;
+    initialEntries?: ProgressEntries | null;
+    onProgress?: (entries: ProgressEntries) => void;
 }) {
     switch (props.type) {
         case 'math':
@@ -378,6 +459,16 @@ function PuzzleTypeRenderer(props: {
             return <ChessPuzzle {...props} />;
         case 'crossword':
             return <CrosswordPuzzle {...props} />;
+        case 'canvas':
+            return <CanvasPuzzle {...props} />;
+        case 'number-square':
+            return <NumberSquarePuzzle {...props} />;
+        case 'word-square':
+            return <WordSquarePuzzle {...props} />;
+        case 'codeword':
+            return <CodewordPuzzle {...props} />;
+        case 'sudoku':
+            return <SudokuPuzzle {...props} />;
         default:
             return <WordPuzzle {...props} />;
     }

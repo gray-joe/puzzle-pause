@@ -17,6 +17,11 @@ import WordLadderV2Builder from './WordLadderV2Builder';
 import WordWheelBuilder from './WordWheelBuilder';
 import ChessBuilder from './ChessBuilder';
 import CrosswordBuilder from './CrosswordBuilder';
+import SudokuBuilder from './SudokuBuilder';
+import CodewordBuilder from './CodewordBuilder';
+import WordSquareBuilder from './WordSquareBuilder';
+import NumberSquareBuilder from './NumberSquareBuilder';
+import CanvasBuilder from './CanvasBuilder';
 
 const PUZZLE_TYPES = [
     'word',
@@ -38,6 +43,11 @@ const PUZZLE_TYPES = [
     'chess',
     'word-ladder-v2',
     'crossword',
+    'sudoku',
+    'codeword',
+    'word-square',
+    'number-square',
+    'canvas',
 ];
 
 const QUESTION_HINTS: Record<string, string> = {
@@ -64,6 +74,13 @@ const QUESTION_HINTS: Record<string, string> = {
         '{"prompt":"Who am I?","clues":["First clue (always visible)","Second clue (-10 pts to reveal)","Third clue (-10 pts to reveal)"]}',
     chess: '{"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"}',
     'word-ladder-v2': 'start, end',
+    canvas: '{"prompt":"What is this?","shapes":[{"type":"rect","x":100,"y":100,"w":200,"h":120,"fill":"#ff9f43","stroke":"#4ecca3","strokeWidth":3}]}',
+    'number-square':
+        '{"prompt":"Fill in the blanks.","cells":[1,null,1,null,1,null,1,null,1],"row_ops":[["+","+"],["+","+"],["+","+"]],"col_ops":[["+","+"],["+","+"],["+","+"]],"row_results":[3,3,3],"col_results":[3,3,3]}',
+    'word-square': '{"prompt":"Fill the square.","size":3,"clues":["Clue 1","Clue 2","Clue 3"]}',
+    codeword:
+        '{"prompt":"Each number is a letter.","cells":[[1,2,3],[2,0,4],[5,4,6]],"givens":{"2":"A"}}',
+    sudoku: '{"prompt":"Fill every row, column and 3x3 box with 1-9.","grid":"<81 digits, 0 for blanks>"}',
     crossword:
         '{"prompt":"Mini crossword","layout":["...",".#.","..."],"clues":{"across":{"1":"...","3":"..."},"down":{"1":"...","2":"..."}}}',
 };
@@ -88,55 +105,8 @@ export default function PuzzleForm({ puzzle }: Props) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    const handleWordsearchChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleChoiceChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleConnectionsChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleClueRevealChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleCountdownChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleOrderChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleMatchChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleNumgridChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleScrabbleChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleWordLadderChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleWordWheelChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleCrosswordChange = useCallback((question: string, answer: string) => {
-        setForm((prev) => ({ ...prev, question, answer }));
-    }, []);
-
-    const handleChessChange = useCallback((question: string, answer: string) => {
+    // Every builder reports its generated question and answer the same way.
+    const handleBuilderChange = useCallback((question: string, answer: string) => {
         setForm((prev) => ({ ...prev, question, answer }));
     }, []);
 
@@ -317,7 +287,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <WordsearchBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleWordsearchChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'choice' ? (
@@ -328,7 +298,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <ChoiceBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleChoiceChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'connections' ? (
@@ -339,7 +309,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <ConnectionsBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleConnectionsChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'countdown' ? (
@@ -350,7 +320,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <CountdownBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleCountdownChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'clue-reveal' ? (
@@ -361,7 +331,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <ClueRevealBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleClueRevealChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'order' ? (
@@ -372,7 +342,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <OrderBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleOrderChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'match' ? (
@@ -383,7 +353,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <MatchBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleMatchChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'ladder' ? (
@@ -394,7 +364,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <WordLadderBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleWordLadderChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'word-ladder-v2' ? (
@@ -405,7 +375,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <WordLadderV2Builder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleWordLadderChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'crossword' ? (
@@ -416,7 +386,62 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <CrosswordBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleCrosswordChange}
+                        onChange={handleBuilderChange}
+                    />
+                </div>
+            ) : form.puzzle_type === 'canvas' ? (
+                <div style={fieldStyle}>
+                    <label style={labelStyle}>
+                        <span className="gt">&gt;</span> Canvas Builder
+                    </label>
+                    <CanvasBuilder
+                        question={form.question}
+                        answer={form.answer}
+                        onChange={handleBuilderChange}
+                    />
+                </div>
+            ) : form.puzzle_type === 'number-square' ? (
+                <div style={fieldStyle}>
+                    <label style={labelStyle}>
+                        <span className="gt">&gt;</span> Number Square Builder
+                    </label>
+                    <NumberSquareBuilder
+                        question={form.question}
+                        answer={form.answer}
+                        onChange={handleBuilderChange}
+                    />
+                </div>
+            ) : form.puzzle_type === 'word-square' ? (
+                <div style={fieldStyle}>
+                    <label style={labelStyle}>
+                        <span className="gt">&gt;</span> Word Square Builder
+                    </label>
+                    <WordSquareBuilder
+                        question={form.question}
+                        answer={form.answer}
+                        onChange={handleBuilderChange}
+                    />
+                </div>
+            ) : form.puzzle_type === 'codeword' ? (
+                <div style={fieldStyle}>
+                    <label style={labelStyle}>
+                        <span className="gt">&gt;</span> Codeword Builder
+                    </label>
+                    <CodewordBuilder
+                        question={form.question}
+                        answer={form.answer}
+                        onChange={handleBuilderChange}
+                    />
+                </div>
+            ) : form.puzzle_type === 'sudoku' ? (
+                <div style={fieldStyle}>
+                    <label style={labelStyle}>
+                        <span className="gt">&gt;</span> Sudoku Builder
+                    </label>
+                    <SudokuBuilder
+                        question={form.question}
+                        answer={form.answer}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'numgrid' ? (
@@ -427,7 +452,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <NumgridBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleNumgridChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'scrabble' ? (
@@ -438,7 +463,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <ScrabbleBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleScrabbleChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'word-wheel' ? (
@@ -449,7 +474,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <WordWheelBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleWordWheelChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : form.puzzle_type === 'chess' ? (
@@ -460,7 +485,7 @@ export default function PuzzleForm({ puzzle }: Props) {
                     <ChessBuilder
                         question={form.question}
                         answer={form.answer}
-                        onChange={handleChessChange}
+                        onChange={handleBuilderChange}
                     />
                 </div>
             ) : (

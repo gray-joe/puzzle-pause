@@ -215,6 +215,8 @@ def get_archive_puzzle(
             )
             .first()
         )
+        if not attempt and puzzle.puzzle_type in ("sudoku", "crossword", "codeword"):
+            attempt = _ensure_attempt(user.id, puzzle.id, db)
         if attempt:
             data["solved"] = bool(attempt.solved)
             data["attempt"] = {
@@ -385,6 +387,9 @@ def archive_attempt(
             attempt.hint_used,
             penalty,
         )
+        from .progress import clear_progress
+
+        clear_progress(db, user.id, puzzle.id)
         attempt.solved = 1
         attempt.score = score
         attempt.source = "archive"

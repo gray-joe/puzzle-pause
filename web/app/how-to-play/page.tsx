@@ -87,6 +87,30 @@ const PUZZLE_TYPES: { name: string; description: string }[] = [
         description:
             'Fill the grid using the across and down clues, then submit the completed grid.',
     },
+    {
+        name: 'Canvas',
+        description: 'Work out what the drawing shows and type your answer.',
+    },
+    {
+        name: 'Number Square',
+        description:
+            'Fill in the missing numbers so that every row and column adds up to the total shown at its end, following the operators between the numbers.',
+    },
+    {
+        name: 'Word Square',
+        description:
+            'Fill a square grid so that each row spells the same word as the column with the same number.',
+    },
+    {
+        name: 'Codeword',
+        description:
+            'Every number in the grid stands for a letter. Crack the code, using the letters given to start you off.',
+    },
+    {
+        name: 'Sudoku',
+        description:
+            'Fill the 9×9 grid so every row, column and 3×3 box contains the digits 1 to 9.',
+    },
 ];
 
 export default async function HowToPlayPage() {
@@ -106,6 +130,20 @@ export default async function HowToPlayPage() {
                     Solve within 10 minutes for 100 points, 15 minutes for 90, 30 minutes for 75, or
                     60 minutes for 50. Each wrong guess costs 5 points, and each hint costs 10
                     points. Archived puzzles score the same way, with a further 10 point deduction.
+                </p>
+
+                <h2>Saved progress</h2>
+                <p>
+                    Sudoku, Crossword and Codeword save your entries automatically. Guests can
+                    resume in the same browser; when logged in, progress also syncs to your account
+                    so you can continue on another device. If account sync is unavailable, entries
+                    are kept on this device and sync can be retried when connected. Leaving a puzzle
+                    does not pause its scoring timer. Find older puzzles in the archive to continue
+                    them.
+                </p>
+                <p>
+                    Clearing browser data removes local saves. Guest and account saves are separate,
+                    so log in before starting if you want cross-device progress.
                 </p>
 
                 {PUZZLE_TYPES.map((type) => (

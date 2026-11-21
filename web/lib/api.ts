@@ -25,6 +25,18 @@ export type Puzzle = {
     };
 };
 
+export type ProgressEntries = string[] | Record<string, string>;
+export type PuzzleProgress = {
+    version: number;
+    question: string;
+    entries: ProgressEntries | null;
+    completed: boolean;
+    opened_at: string | null;
+    incorrect_guesses: number;
+    hint_used: number;
+    hint: string | null;
+};
+
 export type AttemptDetail = {
     solved: boolean;
     gave_up?: boolean;
@@ -248,6 +260,20 @@ export const api = {
         me: (cookieHeader?: string) => apiFetch<User>('/api/auth/me', {}, cookieHeader),
     },
 
+    progress: {
+        get: (id: number) =>
+            apiFetch<PuzzleProgress>(`/api/puzzle/${id}/progress`, {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(10000),
+            }),
+        save: (id: number, version: number, question: string, entries: ProgressEntries) =>
+            apiFetch<PuzzleProgress>(`/api/puzzle/${id}/progress`, {
+                method: 'PUT',
+                signal: AbortSignal.timeout(10000),
+                body: JSON.stringify({ version, question, entries }),
+            }),
+    },
+
     puzzle: {
         today: (cookieHeader?: string) => apiFetch<Puzzle>('/api/puzzle/today', {}, cookieHeader),
 
@@ -387,6 +413,21 @@ export const api = {
     },
 
     admin: {
+        generateWordSquares: (size: number, starting_word = '', rows: string[] = []) =>
+            apiFetch<{ candidates: string[][]; truncated: boolean }>(
+                '/api/admin/word-square/generate',
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ size, starting_word, rows }),
+                }
+            ),
+
+        checkCodewordWords: (words: string[]) =>
+            apiFetch<{ invalid_words: string[] }>('/api/admin/codeword/check-words', {
+                method: 'POST',
+                body: JSON.stringify({ words }),
+            }),
+
         stats: (cookieHeader?: string) =>
             apiFetch<AdminStats>('/api/admin/stats', {}, cookieHeader),
 

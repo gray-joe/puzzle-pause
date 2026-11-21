@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PuzzlePage } from '../pages/PuzzlePage';
 import { ResultPage } from '../pages/ResultPage';
 import { loginAs } from '../helpers/db';
+import { randomUUID } from 'crypto';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -31,6 +32,40 @@ test('hint can be revealed', async ({ page }) => {
     await expect(puzzle.hint).toBeVisible();
     await expect(puzzle.hint).toContainText('first one');
     await expect(puzzle.hintBtn).not.toBeVisible();
+});
+
+test('images can be reordered, rejected, and corrected', async ({ page }) => {
+    await loginAs(page, `image-order-${randomUUID()}@example.com`);
+    await page.goto('/archive/23');
+    const images = page.locator('img[alt=""]');
+    const original = await images.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
+    const moveFirstRight = async () => {
+        await images.first().scrollIntoViewIfNeeded();
+        const from = await images.first().boundingBox();
+        const to = await images.last().boundingBox();
+        expect(from).not.toBeNull();
+        expect(to).not.toBeNull();
+        await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 12 });
+        await page.mouse.up();
+        // dnd-kit suppresses clicks for 50ms after dropping, including keyboard-generated clicks.
+        await page.waitForTimeout(100);
+    };
+    await moveFirstRight();
+    await expect
+        .poll(() => images.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src'))))
+        .toEqual([...original].reverse());
+    const puzzle = new PuzzlePage(page);
+    // Use the keyboard after dragging: dnd-kit temporarily suppresses click events on drop.
+    await puzzle.submitBtn.press('Enter');
+    await puzzle.expectFeedback('Wrong. 1 incorrect guess');
+    await moveFirstRight();
+    await expect
+        .poll(() => images.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src'))))
+        .toEqual(original);
+    await puzzle.submitBtn.press('Enter');
+    await new ResultPage(page).expectScoreValue('85');
 });
 
 test('submitting the default order solves the puzzle', async ({ page }) => {

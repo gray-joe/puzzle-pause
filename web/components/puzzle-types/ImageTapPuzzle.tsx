@@ -21,7 +21,7 @@ export default function ImageTapPuzzle({ puzzle, solved, onSubmit, loading }: Pr
     const [tapped, setTapped] = useState<{ x: number; y: number } | null>(null);
     const imgRef = useRef<HTMLImageElement>(null);
 
-    function handleTap(e: React.MouseEvent<HTMLDivElement>) {
+    function handleTap(e: React.PointerEvent<HTMLDivElement>) {
         if (solved || loading) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const x = (e.clientX - rect.left) / rect.width;
@@ -47,7 +47,9 @@ export default function ImageTapPuzzle({ puzzle, solved, onSubmit, loading }: Pr
                 {data.prompt}
             </div>
             <div
-                onClick={handleTap}
+                // Pointer events preserve fractional touch coordinates; compatibility clicks
+                // round them to integer pixels and can make an exact target unreachable.
+                onPointerUp={handleTap}
                 style={{
                     position: 'relative',
                     cursor: solved ? 'default' : 'crosshair',

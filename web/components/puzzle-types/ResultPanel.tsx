@@ -5,26 +5,45 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, Puzzle, AttemptDetail } from '@/lib/api';
 import { CrosswordSolution } from './CrosswordPuzzle';
+import { SudokuSolution } from './SudokuPuzzle';
+import { CodewordSolution } from './CodewordPuzzle';
+import { WordSquareSolution } from './WordSquarePuzzle';
+import { NumberSquareSolution } from './NumberSquarePuzzle';
 
 interface Props {
     puzzle: Puzzle;
     attempt: AttemptDetail;
     answer: string | null;
+    submittedAnswer?: string | null;
     streak?: number | null;
     isArchive?: boolean;
     isLoggedIn?: boolean;
+}
+
+// SQLite-backed API timestamps can omit the offset; the backend treats them as UTC.
+function parseTimestamp(value: string | null | undefined): Date | null {
+    if (!value) return null;
+    const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
+    const date = new Date(normalized);
+    return Number.isFinite(date.getTime()) ? date : null;
+}
+
+function elapsedSeconds(
+    openedAt: string | null | undefined,
+    completedAt: string | null
+): number | null {
+    const start = parseTimestamp(openedAt);
+    const end = parseTimestamp(completedAt);
+    return start && end ? Math.max(0, Math.floor((end.getTime() - start.getTime()) / 1000)) : null;
 }
 
 function getTimeBracket(
     openedAt: string | null,
     completedAt: string | null
 ): { base: number; label: string } | null {
-    if (!openedAt || !completedAt) return null;
-    const diff = Math.max(
-        0,
-        (new Date(completedAt).getTime() - new Date(openedAt).getTime()) / 1000
-    );
-    const minutes = Math.floor(diff / 60);
+    const seconds = elapsedSeconds(openedAt, completedAt);
+    if (seconds === null) return null;
+    const minutes = Math.floor(seconds / 60);
 
     if (minutes <= 10) return { base: 100, label: 'under 10 mins' };
     if (minutes <= 15) return { base: 90, label: '10-15 mins' };
@@ -37,11 +56,8 @@ function formatDuration(
     openedAt: string | null | undefined,
     completedAt: string | null
 ): string | null {
-    if (!openedAt || !completedAt) return null;
-    const seconds = Math.max(
-        0,
-        Math.floor((new Date(completedAt).getTime() - new Date(openedAt).getTime()) / 1000)
-    );
+    const seconds = elapsedSeconds(openedAt, completedAt);
+    if (seconds === null) return null;
     if (seconds < 60) return `${seconds}s`;
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes}m`;
@@ -105,10 +121,20 @@ function formatConnectionsAnswer(
     }
 }
 
+// Grid-style puzzles show their answer as a filled grid rather than text.
+const SOLUTION_VIEWS: Record<string, React.ComponentType<{ question: string; answer: string }>> = {
+    'number-square': NumberSquareSolution,
+    'word-square': WordSquareSolution,
+    codeword: CodewordSolution,
+    sudoku: SudokuSolution,
+    crossword: CrosswordSolution,
+};
+
 export default function ResultPanel({
     puzzle,
     attempt,
     answer,
+    submittedAnswer,
     streak,
     isArchive,
     isLoggedIn,
@@ -116,7 +142,7 @@ export default function ResultPanel({
     const router = useRouter();
     const [anotherLoading, setAnotherLoading] = useState(false);
     const [anotherError, setAnotherError] = useState('');
-    const solvedAt = attempt.completed_at ? new Date(attempt.completed_at) : null;
+    const solvedAt = parseTimestamp(attempt.completed_at);
     const completedStr = solvedAt
         ? `${solvedAt.getUTCFullYear()}-${String(solvedAt.getUTCMonth() + 1).padStart(2, '0')}-${String(solvedAt.getUTCDate()).padStart(2, '0')} ${String(solvedAt.getUTCHours()).padStart(2, '0')}:${String(solvedAt.getUTCMinutes()).padStart(2, '0')}:${String(solvedAt.getUTCSeconds()).padStart(2, '0')}`
         : null;
@@ -183,12 +209,14 @@ export default function ResultPanel({
             : formatAnswers(answer)
         : [];
 
+    const SolutionView = SOLUTION_VIEWS[puzzle.puzzle_type];
+
     return (
         <div style={{ marginTop: 24 }} data-testid="result-panel">
-            {puzzle.puzzle_type === 'crossword' && answer ? (
+            {SolutionView && answer ? (
                 <div style={{ marginBottom: 16 }} data-testid="result-answer">
                     {gaveUp ? 'The solution was:' : 'Congratulations! The solution was:'}
-                    <CrosswordSolution question={puzzle.question} answer={answer} />
+                    <SolutionView question={puzzle.question} answer={answer} />
                 </div>
             ) : matchPairs ? (
                 <div style={{ marginBottom: 16 }} data-testid="result-answer">
@@ -217,13 +245,27 @@ export default function ResultPanel({
                         </div>
                     ))}
                 </div>
+            ) : isWordLadderV2Puzzle ? (
+                <div style={{ marginBottom: 16 }} data-testid="result-answer">
+                    {!gaveUp && <div style={{ marginBottom: 8 }}>Congratulations!</div>}
+                    {answer && (
+                        <div style={{ marginBottom: 8 }}>
+                            Example shortest route:{' '}
+                            <span style={{ color: 'var(--teal)' }}>{answer}</span>
+                        </div>
+                    )}
+                    {submittedAnswer && !gaveUp && (
+                        <div data-testid="result-your-answer">
+                            Your answer:{' '}
+                            <span style={{ color: 'var(--teal)' }}>{submittedAnswer}</span>
+                        </div>
+                    )}
+                </div>
             ) : (
                 displayAnswers.length > 0 && (
                     <div style={{ marginBottom: 16 }} data-testid="result-answer">
                         {gaveUp ? '' : 'Congratulations! '}
-                        {isWordLadderV2Puzzle
-                            ? 'The shortest route was'
-                            : `The correct ${isOrderPuzzle ? 'order' : 'answer'} was`}{' '}
+                        {`The correct ${isOrderPuzzle ? 'order' : 'answer'} was`}{' '}
                         <span style={{ color: 'var(--teal)' }}>
                             {isOrderPuzzle
                                 ? displayAnswers.map((item, i) => (

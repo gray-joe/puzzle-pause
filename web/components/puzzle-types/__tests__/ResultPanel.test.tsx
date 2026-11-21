@@ -42,6 +42,41 @@ function makeAttempt(overrides: Partial<AttemptDetail> = {}): AttemptDetail {
     };
 }
 
+describe('word ladder v2 result display', () => {
+    const puzzle = makePuzzle({ puzzle_type: 'word-ladder-v2', question: 'cold, warm' });
+
+    it('shows an example shortest route separately from the submitted answer', () => {
+        render(
+            <ResultPanel
+                puzzle={puzzle}
+                attempt={makeAttempt()}
+                answer="cord, card, ward"
+                submittedAnswer="cord, word, worm"
+            />
+        );
+        expect(screen.getByTestId('result-answer')).toHaveTextContent(
+            'Example shortest route: cord, card, ward'
+        );
+        expect(screen.getByTestId('result-your-answer')).toHaveTextContent(
+            'Your answer: cord, word, worm'
+        );
+        expect(screen.queryByText(/The shortest route was/)).not.toBeInTheDocument();
+    });
+
+    it('shows only the example route when the player gave up', () => {
+        render(
+            <ResultPanel
+                puzzle={puzzle}
+                attempt={makeAttempt({ solved: false, gave_up: true })}
+                answer="cord, card, ward"
+            />
+        );
+        expect(screen.getByTestId('result-answer')).toHaveTextContent('Example shortest route:');
+        expect(screen.queryByTestId('result-your-answer')).not.toBeInTheDocument();
+        expect(screen.queryByText('Congratulations!')).not.toBeInTheDocument();
+    });
+});
+
 describe('connections result display', () => {
     const connectionsPuzzle = makePuzzle({
         puzzle_type: 'connections',
@@ -99,6 +134,43 @@ describe('connections result display', () => {
         );
         expect(screen.getByTestId('result-answer')).toHaveTextContent('Group 1');
         expect(screen.getByTestId('result-answer')).toHaveTextContent('Group 2');
+    });
+});
+
+describe('time bonus display', () => {
+    it.each([
+        ['2026-10-20T08:26:33.000000', '2026-10-20T08:30:53Z'],
+        ['2026-10-20T08:26:33Z', '2026-10-20T08:30:53.000000'],
+        ['2026-10-20T10:26:33+02:00', '2026-10-20T08:30:53Z'],
+    ])('awards the under-10-minute bracket for a 4m20s solve (%s)', (opened_at, completed_at) => {
+        vi.stubEnv('TZ', 'Pacific/Auckland');
+        try {
+            render(
+                <ResultPanel
+                    puzzle={makePuzzle({ puzzle_type: 'sudoku' })}
+                    attempt={makeAttempt({ opened_at, completed_at })}
+                    answer={null}
+                    isLoggedIn={true}
+                />
+            );
+            expect(screen.getByText(/Time bonus:/)).toHaveTextContent('100 pts (under 10 mins)');
+            expect(screen.getByText(/Completed:/)).toHaveTextContent('2026-10-20 08:30:53');
+            expect(screen.getByText(/Final score:/)).toHaveTextContent('100 pts');
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
+    it('does not classify invalid timestamps as a solve over 60 minutes', () => {
+        render(
+            <ResultPanel
+                puzzle={makePuzzle()}
+                attempt={makeAttempt({ opened_at: 'invalid' })}
+                answer={null}
+                isLoggedIn={true}
+            />
+        );
+        expect(screen.queryByText(/Time bonus:/)).not.toBeInTheDocument();
     });
 });
 

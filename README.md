@@ -2,7 +2,7 @@
 
 A daily puzzle web app where users solve word, math, image, and logic puzzles and compete in mini leagues.
 
-[Architecture diagram](https://puzzlepause.app/architecture.html) · [User journey diagram](https://puzzlepause.app/user-journey.html)
+[Architecture diagram](https://puzzlepause.app/architecture.html) · [User journey diagram](https://puzzlepause.app/user-journey.html) · [App specification](docs/app-spec.md)
 
 ## Tech Stack
 
@@ -94,6 +94,9 @@ cd web && npm test -- --watch
 Tests run in a `happy-dom` environment and exclude the `e2e/` directory.
 
 ### Frontend — end-to-end tests (Playwright / Chromium)
+
+The e2e suite uses the Pixel 7 mobile preset (393 × 727 viewport, touch-enabled Chromium).
+Benchmark projects retain the Desktop Chrome preset.
 
 The e2e suite requires the dev servers to be running first.
 Use the Makefile commands so the backend and Playwright tests share `data/puzzle.db`.

@@ -51,7 +51,7 @@ export default async function PuzzlePage() {
                     </div>
                 </div>
             ) : puzzle ? (
-                <PuzzleActions puzzle={puzzle} isLoggedIn={!!user} />
+                <PuzzleActions puzzle={puzzle} isLoggedIn={!!user} userId={user?.id ?? null} />
             ) : null}
 
             {!user && (

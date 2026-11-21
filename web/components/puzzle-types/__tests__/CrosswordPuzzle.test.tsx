@@ -43,6 +43,44 @@ describe('CrosswordPuzzle mobile input (onChange fallback)', () => {
     });
 });
 
+describe('CrosswordPuzzle styling', () => {
+    it('keeps playable cells uniform with green borders and outlines the active cell', async () => {
+        render(
+            <CrosswordPuzzle
+                puzzle={puzzle}
+                solved={false}
+                onSubmit={async () => undefined}
+                loading={false}
+            />
+        );
+        const first = screen.getByTestId('crossword-cell-0');
+        const other = screen.getByTestId('crossword-cell-1');
+        const firstBox = first.parentElement!;
+        const otherBox = other.parentElement!;
+        const background = firstBox.style.background;
+        await userEvent.click(first);
+        expect(firstBox.style.background).toBe(background);
+        expect(otherBox.style.background).toBe(background);
+        expect(firstBox.style.boxShadow).toContain('inset');
+        expect(otherBox.style.boxShadow).toBe('');
+        expect(firstBox.style.border).toContain('78, 204, 163');
+        const grid = screen.getByTestId('crossword-grid');
+        expect(grid.style.background).toBe('var(--bg)');
+        expect(grid.style.borderStyle).toBe('none');
+        const blocked = grid.children[4] as HTMLElement;
+        expect(blocked.style.background).toBe('var(--bg)');
+        expect(blocked.style.border).toBe('');
+        expect(blocked.style.aspectRatio).toBe(firstBox.style.aspectRatio);
+        expect(parseFloat(firstBox.style.minWidth)).toBe(0);
+        expect(first.style.position).toBe('absolute');
+        expect(parseFloat(first.style.minWidth)).toBe(0);
+        await userEvent.click(other);
+        expect(firstBox.style.boxShadow).toBe('');
+        expect(otherBox.style.boxShadow).toContain('inset');
+        expect(otherBox.style.background).toBe(background);
+    });
+});
+
 describe('CrosswordPuzzle direction toggle', () => {
     it('keeps direction on first click and toggles on a second click of the same cell', async () => {
         const user = userEvent.setup();

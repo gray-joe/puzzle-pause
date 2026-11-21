@@ -14,7 +14,7 @@ CI runs the same suite in `.github/workflows/ci.yml` (`web-e2e-tests` job).
 
 ## Puzzle types
 
-All 16 player-facing puzzle types now have dedicated archive specs. Seed archive IDs are listed for reference.
+All 24 player-facing puzzle types have dedicated archive specs. Seed archive IDs are listed for reference.
 
 | Puzzle type   | Spec file              | Archive ID | Covered flows |
 |---------------|------------------------|------------|---------------|
@@ -26,17 +26,24 @@ All 16 player-facing puzzle types now have dedicated archive specs. Seed archive
 | word-wheel    | `word-wheel.spec.ts`   | 19         | render, dual inputs, Enter submit, hint, solve |
 | connections   | `connections.spec.ts`  | 20         | render, grouping, wrong/correct submit, solve |
 | order         | `order.spec.ts`        | 21         | render, reorder, wrong/correct submit, solve |
-| image-tap     | `image-tap.spec.ts`    | 22         | render, tap, wrong submit, hint |
-| image-order   | `image-order.spec.ts`  | 23         | render, hint, solve |
+| image-tap     | `image-tap.spec.ts`    | 22         | render, tap, wrong submit, hint, successful touch at target |
+| image-order   | `image-order.spec.ts`  | 23         | render, hint, drag reorder, wrong submit, correction, solve |
 | countdown     | `countdown.spec.ts`    | 24         | render, expression building, show total, hint, solve |
 | clue-reveal   | `clue-reveal.spec.ts`  | 25         | render, progressive clues, wrong guess, solve |
 | image-word    | `image-word.spec.ts`   | 26         | render, wrong guess, solve |
 | numgrid       | `numgrid.spec.ts`      | 6          | render, numeric input, hint, solve |
 | match         | `match.spec.ts`        | 7          | render, pairing, wrong/correct submit, solve |
 | scrabble      | `scrabble.spec.ts`     | 11         | render, modifiers, hint, solve |
+| chess         | `chess.spec.ts`        | 27         | render, wrong move, hint, mating move |
+| word-ladder-v2 | `word-ladder-v2.spec.ts` | 28       | row editing, realtime hints, valid paths, redundant final word |
 | crossword     | `crossword.spec.ts`    | 31         | render, typing/direction, wrong guess, hint, solve |
+| codeword      | `codeword.spec.ts`     | 33         | render, given letters, shared codes, invalid-word guess, hint, solve, alternative solution |
+| canvas        | `canvas.spec.ts`       | 36         | render scene, wrong answer, hint, solve, alternative answer |
+| number-square | `number-square.spec.ts`| 35         | render, givens, arrow keys, wrong guess, hint, solve |
+| word-square   | `word-square.spec.ts`  | 34         | render, mirrored letters, invalid-word guess, hint, solve, alternative solution |
+| sudoku        | `sudoku.spec.ts`       | 32         | render, read-only givens, typing/arrows, wrong guess, hint, solve |
 
-Admin puzzle builders for every type (including `clue-reveal` and `image-word`) are covered in `admin.spec.ts`.
+Specialized builder save/reload flows are independent tests in `admin.spec.ts`, so one builder failure does not prevent the remaining builders from running.
 
 ## App areas
 
@@ -46,18 +53,37 @@ Admin puzzle builders for every type (including `clue-reveal` and `image-word`) 
 | Login | `login.spec.ts` | New/existing user login, invalid email |
 | Daily puzzle | `puzzle.spec.ts` | Solve, hint, give up, scoring |
 | Guest play | `guest.spec.ts` | Daily and archive completion, hints |
+| Puzzle lifecycle | `puzzle-lifecycle.spec.ts` | Exact daily/archive penalties, multi-hint scoring, reload persistence, guest give-up persistence, failed requests/retries, rapid-tap single completion |
+| Saved progress | `puzzle-progress.spec.ts` | All three grids: guest reload/navigation, entry deletion, hints/start time, cross-device account sync; offline/retry recovery, both conflict choices, unsynced drafts, completion cleanup/stale writes, account isolation, guest scoring, invalid drafts and blocked storage |
 | Archive list & play | `archive.spec.ts` | Listing, solve, hints, prior results |
 | Account | `account.spec.ts` | Stats, edit name, logout, delete account |
 | Leagues | `leagues.spec.ts` | List, standings, create/join/leave/delete |
 | Admin | `admin.spec.ts` | Access control, dashboard, CRUD, builders, preview, tables |
+
+## Saved progress
+
+`puzzle-progress.spec.ts` contains 20 tests using seeded Crossword (31), Sudoku (32) and Codeword (33). The cross-device fixture creates a separate browser context with only authentication cookies copied; it never copies localStorage. Saves, restores, conflict detection, scoring and completion use the real backend. Failure scenarios selectively abort requests or return HTTP 503; reconnect coverage uses Playwright's offline mode.
+
+Tests have unique accounts, do not mutate the shared seeded puzzles, and can run in parallel. Assertions wait for save acknowledgements, backend state or hydration cleanup instead of fixed sleeps. These tests run automatically in the existing Chromium CI project.
+
+Run only this suite with the backend and frontend running:
+
+```bash
+make web-test ARGS='e2e/specs/puzzle-progress.spec.ts'
+```
+
+As with the full suite, the setup project recreates the development test database before running. Autosave browser coverage currently exercises archive pages; it does not change the shared daily puzzle to simulate a daily-to-archive date rollover.
 
 ## Known gaps
 
 These areas are intentionally not covered by Playwright today:
 
 - **Static pages**: `/support`, `/privacy` (content-only pages with no interactive flows).
-- **Image-tap solve path**: `image-tap.spec.ts` covers interaction and wrong answers but not a successful tap at the seeded target coordinates.
 - **Connections daily puzzle**: archive coverage exists; daily-play flows for connections are only indirectly exercised via guest/admin paths.
-- **Mobile browsers**: CI and local config run Chromium desktop only.
+- **Other browser engines and real devices**: CI and local config use mobile Chromium (Pixel 7 emulation), not WebKit or physical devices. Image-tap uses an even-sized 400 × 800 mobile viewport for its exact-coordinate solve test.
+- **Guest solved-attempt restoration**: guest solves are not restored as saved attempts by the current API; persisted guest give-up behavior is covered instead.
+- **Broader integration**: authoring-to-non-admin-play journeys, pagination boundaries, authentication error recovery, and systematic accessibility checks remain gaps.
+
+Seeded image-tap and image-order puzzles use local SVG assets, avoiding missing or external image dependencies. Image-tap currently checks exact four-decimal coordinate strings, not a tolerance radius.
 
 When adding a new puzzle type, follow the existing per-type spec pattern and add a seed entry in `backend/seed_dev.py` so archive IDs remain deterministic.

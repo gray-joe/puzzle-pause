@@ -22,7 +22,8 @@ export default defineConfig({
         },
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
+            // Mobile-first coverage; keep Chromium for the existing local/CI browser install.
+            use: { ...devices['Pixel 7'] },
             dependencies: ['setup_db'],
         },
         {

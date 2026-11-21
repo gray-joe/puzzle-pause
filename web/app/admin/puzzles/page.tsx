@@ -56,52 +56,54 @@ export default async function AdminPuzzlesPage({
                 </p>
             )}
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Name</th>
-                        <th>Answer</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {visiblePuzzles.map((p) => (
-                        <tr key={p.id}>
-                            <td>{p.puzzle_date}</td>
-                            <td className="muted">{p.puzzle_type}</td>
-                            <td>{p.puzzle_name}</td>
-                            <td
-                                className="muted"
-                                style={{
-                                    maxWidth: 120,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                }}
-                            >
-                                {p.answer}
-                            </td>
-                            <td>
-                                <Link
-                                    href={`/admin/puzzles/${p.id}`}
-                                    style={{ marginRight: 12, color: 'var(--teal)' }}
-                                >
-                                    edit
-                                </Link>
-                                <Link
-                                    href={`/admin/puzzles/${p.id}/preview`}
-                                    style={{ marginRight: 12, color: 'var(--teal)' }}
-                                >
-                                    preview
-                                </Link>
-                                <AdminDeleteBtn puzzleId={p.id} />
-                            </td>
+            <div className="admin-wide-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Name</th>
+                            <th>Answer</th>
+                            <th></th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {visiblePuzzles.map((p) => (
+                            <tr key={p.id}>
+                                <td>{p.puzzle_date}</td>
+                                <td className="muted">{p.puzzle_type}</td>
+                                <td>{p.puzzle_name}</td>
+                                <td
+                                    className="muted"
+                                    style={{
+                                        maxWidth: 120,
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
+                                    {p.answer}
+                                </td>
+                                <td className="admin-table-actions">
+                                    <Link
+                                        href={`/admin/puzzles/${p.id}`}
+                                        style={{ marginRight: 12, color: 'var(--teal)' }}
+                                    >
+                                        edit
+                                    </Link>
+                                    <Link
+                                        href={`/admin/puzzles/${p.id}/preview`}
+                                        style={{ marginRight: 12, color: 'var(--teal)' }}
+                                    >
+                                        preview
+                                    </Link>
+                                    <AdminDeleteBtn puzzleId={p.id} />
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
 
             <PaginationControls
                 basePath="/admin/puzzles"

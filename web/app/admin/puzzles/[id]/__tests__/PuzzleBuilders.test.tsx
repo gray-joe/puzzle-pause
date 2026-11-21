@@ -4,6 +4,7 @@ import ConnectionsBuilder from '../ConnectionsBuilder';
 import CountdownBuilder from '../CountdownBuilder';
 import ChoiceBuilder from '../ChoiceBuilder';
 import CrosswordBuilder from '../CrosswordBuilder';
+import SudokuBuilder from '../SudokuBuilder';
 
 afterEach(cleanup);
 
@@ -168,5 +169,92 @@ describe('CrosswordBuilder', () => {
         );
 
         expect((screen.getByTestId('crossword-clue-across-1') as HTMLInputElement).value).toBe('');
+    });
+});
+
+describe('SudokuBuilder', () => {
+    it('generates a puzzle while preserving the custom prompt', () => {
+        const onChange = vi.fn();
+        render(<SudokuBuilder question="" answer="" onChange={onChange} />);
+        fireEvent.change(screen.getByTestId('sudoku-prompt'), {
+            target: { value: 'Custom prompt' },
+        });
+        fireEvent.change(screen.getByLabelText('Clue count'), { target: { value: '44' } });
+        fireEvent.click(screen.getByTestId('sudoku-generate'));
+
+        const [question, answer] = onChange.mock.calls.at(-1)!;
+        const saved = JSON.parse(question);
+        expect(saved.prompt).toBe('Custom prompt');
+        expect(answer).toMatch(/^[1-9]{81}$/);
+        expect([...saved.grid].filter((digit) => digit !== '0')).toHaveLength(44);
+        expect(screen.getByTestId('sudoku-builder-status')).toHaveTextContent(
+            'Valid puzzle: exactly one solution.'
+        );
+    });
+
+    it('allows cancelling replacement of an existing grid', () => {
+        const confirm = vi.fn().mockReturnValue(false);
+        vi.stubGlobal('confirm', confirm);
+        try {
+            const onChange = vi.fn();
+            render(<SudokuBuilder question="" answer="" onChange={onChange} />);
+            fireEvent.change(screen.getByTestId('sudoku-builder-cell-0'), {
+                target: { value: '5' },
+            });
+            onChange.mockClear();
+            fireEvent.click(screen.getByTestId('sudoku-generate'));
+            expect(confirm).toHaveBeenCalledOnce();
+            expect(onChange).not.toHaveBeenCalled();
+            expect(screen.getByTestId('sudoku-builder-cell-0')).toHaveValue('5');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('reports invalid solutions and ambiguous givens after edits', () => {
+        const answer =
+            '634915872915872634872634915349158726158726349726349158491587263587263491263491587';
+        render(
+            <SudokuBuilder
+                question={JSON.stringify({ grid: '0'.repeat(81) })}
+                answer={answer}
+                onChange={vi.fn()}
+            />
+        );
+        expect(screen.getByTestId('sudoku-builder-status')).toHaveTextContent('Multiple solutions');
+        fireEvent.change(screen.getByTestId('sudoku-builder-cell-0'), { target: { value: '3' } });
+        expect(screen.getByTestId('sudoku-builder-status')).toHaveTextContent('Invalid solution');
+    });
+
+    it('saves typed digits as the answer and only givens in the grid', async () => {
+        const onChange = vi.fn();
+        render(<SudokuBuilder question="" answer="" onChange={onChange} />);
+
+        fireEvent.change(screen.getByTestId('sudoku-builder-cell-0'), { target: { value: '5' } });
+        fireEvent.change(screen.getByTestId('sudoku-builder-cell-1'), { target: { value: '7' } });
+        fireEvent.click(screen.getByTestId('sudoku-mode-givens'));
+        fireEvent.click(screen.getByTestId('sudoku-builder-cell-1'));
+
+        await waitFor(() => {
+            const [q, a] = onChange.mock.calls.at(-1)!;
+            expect(JSON.parse(q).grid).toBe('07' + '0'.repeat(79));
+            expect(a).toBe('57' + '0'.repeat(79));
+        });
+    });
+
+    it('loads a saved puzzle', () => {
+        const answer =
+            '634915872915872634872634915349158726158726349726349158491587263587263491263491587';
+        const grid =
+            '000010002005000600870000005340100026100000040000009008400000000087003090203400080';
+        render(
+            <SudokuBuilder
+                question={JSON.stringify({ prompt: 'S', grid })}
+                answer={answer}
+                onChange={vi.fn()}
+            />
+        );
+        expect((screen.getByTestId('sudoku-builder-cell-0') as HTMLInputElement).value).toBe('6');
+        expect(screen.getByTestId('sudoku-builder-status').textContent).toContain('25 givens');
     });
 });

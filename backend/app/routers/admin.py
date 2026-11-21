@@ -1,6 +1,8 @@
 from datetime import date, datetime, time, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from ..auth import require_admin
@@ -13,7 +15,8 @@ from ..schemas import (
     UpdateAttemptRequest,
     UpdatePuzzleRequest,
 )
-from ..word_ladder_v2 import shortest_route_answer
+from ..word_ladder_v2 import is_dictionary_word, shortest_route_answer
+from ..word_square_generator import generate_word_squares
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -37,6 +40,11 @@ VALID_TYPES = {
     "chess",
     "word-ladder-v2",
     "crossword",
+    "sudoku",
+    "codeword",
+    "word-square",
+    "number-square",
+    "canvas",
 }
 
 
@@ -52,6 +60,39 @@ def _to_admin_response(puzzle: Puzzle) -> PuzzleAdminResponse:
         explanation=puzzle.explanation,
         has_hint=bool(puzzle.hint),
     )
+
+
+class CodewordWordsRequest(BaseModel):
+    words: list[Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2,25}$")]] = Field(
+        max_length=1250
+    )
+
+
+@router.post("/codeword/check-words")
+def check_codeword_words(body: CodewordWordsRequest, admin=Depends(require_admin)):
+    """Use the same dictionary as codeword save and answer validation."""
+    return {
+        "invalid_words": sorted({
+            word.upper() for word in body.words if not is_dictionary_word(word.lower())
+        })
+    }
+
+
+class WordSquareGenerateRequest(BaseModel):
+    size: int = Field(ge=3, le=6)
+    starting_word: str = Field(default="", max_length=6)
+    rows: list[Annotated[str, StringConstraints(max_length=6)]] = Field(
+        default_factory=list, max_length=6
+    )
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+@router.post("/word-square/generate")
+def generate_word_square(body: WordSquareGenerateRequest, admin=Depends(require_admin)):
+    try:
+        return generate_word_squares(body.size, body.starting_word, body.rows, body.limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/attempts")

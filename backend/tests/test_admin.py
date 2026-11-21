@@ -43,6 +43,72 @@ def _make_puzzle(db, puzzle_date="2024-01-01"):
     return puzzle
 
 
+class TestCodewordWordCheck:
+    def test_uses_codeword_dictionary(self, client, db):
+        response = client.post(
+            "/api/admin/codeword/check-words",
+            json={"words": ["CAT", "cab", "TOW", "QZXQZX", "qzxqzx"]},
+            cookies=_admin_cookies(db),
+        )
+        assert response.status_code == 200
+        assert response.json() == {"invalid_words": ["QZXQZX"]}
+
+    def test_requires_admin(self, client, db):
+        _, token = _make_user(db)
+        response = client.post(
+            "/api/admin/codeword/check-words",
+            json={"words": ["CAT"]},
+            cookies={"session": token},
+        )
+        assert response.status_code == 403
+
+    @pytest.mark.parametrize("words", [["A"], ["A#B"], ["A" * 26], ["CAT"] * 1251])
+    def test_rejects_invalid_or_excessive_input(self, client, db, words):
+        response = client.post(
+            "/api/admin/codeword/check-words",
+            json={"words": words},
+            cookies=_admin_cookies(db),
+        )
+        assert response.status_code == 422
+
+
+class TestWordSquareGeneration:
+    def test_generates_candidates(self, client, db):
+        response = client.post(
+            "/api/admin/word-square/generate",
+            json={"size": 4, "starting_word": "BALL", "rows": ["", "AR"], "limit": 2},
+            cookies=_admin_cookies(db),
+        )
+        assert response.status_code == 200
+        assert response.json()["candidates"]
+        for rows in response.json()["candidates"]:
+            assert rows[0] == "BALL"
+            assert rows[1].startswith("AR")
+
+    def test_requires_admin(self, client, db):
+        _, token = _make_user(db)
+        response = client.post(
+            "/api/admin/word-square/generate", json={"size": 4},
+            cookies={"session": token},
+        )
+        assert response.status_code == 403
+
+    def test_requires_authentication(self, client):
+        assert client.post("/api/admin/word-square/generate", json={"size": 4}).status_code == 401
+
+    @pytest.mark.parametrize("body", [
+        {"size": 2}, {"size": 7}, {"size": 4, "limit": 11},
+        {"size": 4, "starting_word": "CAT"},
+        {"size": 4, "rows": ["A#"]}, {"size": 3, "rows": [""] * 4},
+        {"size": 4, "starting_word": "BALL", "rows": ["THAT"]},
+    ])
+    def test_rejects_invalid_input(self, client, db, body):
+        response = client.post(
+            "/api/admin/word-square/generate", json=body, cookies=_admin_cookies(db),
+        )
+        assert response.status_code == 422
+
+
 class TestAdminListPuzzles:
     def test_lists_all_puzzles(self, client, db):
         _make_puzzle(db, "2024-01-01")

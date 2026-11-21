@@ -1,62 +1,37 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AttemptResult, Puzzle } from '@/lib/api';
+import { AttemptResult, Puzzle, ProgressEntries } from '@/lib/api';
 import { parseQuestion } from './parseQuestion';
 import { buildCrossword, CrosswordData, Direction } from './crossword';
+import { CellNumber, cellStyle, gridStyle, LetterGrid, lastChar } from './grid';
+
+const CELL_SIZE = 40;
 
 interface Props {
     puzzle: Puzzle;
     solved: boolean;
     onSubmit: (guess: string) => Promise<AttemptResult | undefined>;
     loading: boolean;
+    initialEntries?: ProgressEntries | null;
+    onProgress?: (entries: ProgressEntries) => void;
 }
 
-const CELL_SIZE = 40;
-
-function gridStyle(cols: number): React.CSSProperties {
-    return {
-        display: 'grid',
-        gridTemplateColumns: `repeat(${cols}, 1fr)`,
-        width: `min(100%, ${cols * CELL_SIZE}px)`,
-        border: '2px solid var(--border)',
-        margin: '16px 0',
-    };
-}
-
-function cellStyle(black: boolean, background = 'transparent'): React.CSSProperties {
-    return {
-        position: 'relative',
-        aspectRatio: '1',
-        border: '1px solid var(--border)',
-        background: black ? 'var(--border)' : background,
-    };
-}
-
-function CellNumber({ number }: { number: string | null }) {
-    if (!number) return null;
-    return (
-        <span
-            style={{
-                position: 'absolute',
-                top: 1,
-                left: 2,
-                fontSize: '0.55em',
-                lineHeight: 1,
-                pointerEvents: 'none',
-            }}
-        >
-            {number}
-        </span>
-    );
-}
-
-export default function CrosswordPuzzle({ puzzle, solved, onSubmit, loading }: Props) {
+export default function CrosswordPuzzle({
+    puzzle,
+    solved,
+    onSubmit,
+    loading,
+    initialEntries,
+    onProgress,
+}: Props) {
     const data = parseQuestion<CrosswordData>(puzzle.question);
     const layout = data?.layout ?? [];
     const { cols, numbers, words } = buildCrossword(layout);
     const flat = layout.join('');
-    const [letters, setLetters] = useState<string[]>(() => Array(flat.length).fill(''));
+    const [letters, setLetters] = useState<string[]>(() =>
+        Array.isArray(initialEntries) ? initialEntries : Array(flat.length).fill('')
+    );
     const [active, setActive] = useState(-1);
     const [direction, setDirection] = useState<Direction>('across');
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -103,21 +78,14 @@ export default function CrosswordPuzzle({ puzzle, solved, onSubmit, loading }: P
     }
 
     function setLetter(cell: number, letter: string) {
-        setLetters((current) => current.map((l, i) => (i === cell ? letter : l)));
+        const next = letters.map((l, i) => (i === cell ? letter : l));
+        setLetters(next);
+        onProgress?.(next);
         if (letter) step(cell, 1, activeDirection);
     }
 
-    // Fallback for mobile keyboards, which don't report the key in onKeyDown.
-    // Drop the existing letter first: the caret may sit before or after it.
     function handleChange(cell: number, value: string) {
-        setLetter(
-            cell,
-            value
-                .replace(letters[cell], '')
-                .replace(/[^a-z]/gi, '')
-                .slice(-1)
-                .toUpperCase()
-        );
+        setLetter(cell, lastChar(value, letters[cell], /[^a-z]/gi));
     }
 
     function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>, cell: number) {
@@ -152,7 +120,9 @@ export default function CrosswordPuzzle({ puzzle, solved, onSubmit, loading }: P
                 const word = wordAt(cell, activeDirection);
                 const prev = word?.cells[word.cells.indexOf(cell) - 1];
                 if (prev !== undefined) {
-                    setLetters((current) => current.map((l, i) => (i === prev ? '' : l)));
+                    const next = letters.map((l, i) => (i === prev ? '' : l));
+                    setLetters(next);
+                    onProgress?.(next);
                     focus(prev);
                 }
             }
@@ -182,17 +152,32 @@ export default function CrosswordPuzzle({ puzzle, solved, onSubmit, loading }: P
                 </div>
             )}
 
-            <div style={gridStyle(cols)} data-testid="crossword-grid">
+            <div
+                style={{ ...gridStyle(cols, CELL_SIZE), border: 'none', background: 'var(--bg)' }}
+                data-testid="crossword-grid"
+            >
                 {flat.split('').map((ch, i) => {
-                    if (ch === '#') return <div key={i} style={cellStyle(true)} />;
-                    const highlight =
-                        i === active
-                            ? 'rgba(78,204,163,0.35)'
-                            : activeWord?.cells.includes(i)
-                              ? 'rgba(78,204,163,0.12)'
-                              : undefined;
+                    const border = '1px solid rgba(78,204,163,0.5)';
+                    if (ch === '#') {
+                        return (
+                            <div
+                                key={i}
+                                style={{ aspectRatio: '1', minWidth: 0, background: 'var(--bg)' }}
+                            />
+                        );
+                    }
                     return (
-                        <div key={i} style={cellStyle(false, highlight)}>
+                        <div
+                            key={i}
+                            style={{
+                                ...cellStyle(false, 'var(--bg)'),
+                                minWidth: 0,
+                                minHeight: 0,
+                                boxSizing: 'border-box',
+                                border,
+                                boxShadow: i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
+                            }}
+                        >
                             <CellNumber number={numbers[i]} />
                             <input
                                 ref={(el) => {
@@ -210,8 +195,13 @@ export default function CrosswordPuzzle({ puzzle, solved, onSubmit, loading }: P
                                 autoCapitalize="characters"
                                 spellCheck={false}
                                 style={{
+                                    position: 'absolute',
+                                    inset: 0,
                                     width: '100%',
+                                    minWidth: 0,
                                     height: '100%',
+                                    minHeight: 0,
+                                    boxSizing: 'border-box',
                                     background: 'transparent',
                                     border: 'none',
                                     textAlign: 'center',
@@ -287,26 +277,12 @@ export function CrosswordSolution({ question, answer }: { question: string; answ
     if (!data) return null;
     const { cols, numbers } = buildCrossword(data.layout);
     return (
-        <div style={gridStyle(cols)} data-testid="crossword-solution">
-            {answer.split('').map((ch, i) =>
-                ch === '#' ? (
-                    <div key={i} style={cellStyle(true)} />
-                ) : (
-                    <div
-                        key={i}
-                        style={{
-                            ...cellStyle(false),
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'var(--teal)',
-                        }}
-                    >
-                        <CellNumber number={numbers[i]} />
-                        {ch}
-                    </div>
-                )
-            )}
-        </div>
+        <LetterGrid
+            cols={cols}
+            cellSize={CELL_SIZE}
+            chars={answer}
+            numbers={numbers}
+            testId="crossword-solution"
+        />
     );
 }

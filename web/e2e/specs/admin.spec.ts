@@ -33,17 +33,21 @@ const ADMIN_COMPLETION_EVENTS_COLUMNS = [
     'Time to Complete',
 ];
 
-async function expectAllTableColumnsVisible(page: Page, columnHeaders: string[]) {
+async function expectTableColumnsAccessible(page: Page, columnHeaders: string[]) {
     const container = page.locator('.admin-wide-table');
     await expect(container).toBeVisible();
 
     const table = container.locator('table');
     for (const header of columnHeaders) {
-        await expect(table.getByRole('columnheader', { name: header, exact: true })).toBeVisible();
+        const column = table.getByRole('columnheader', { name: header, exact: true });
+        await column.scrollIntoViewIfNeeded();
+        await expect(column).toBeInViewport();
     }
 
+    // Wide tables scroll inside their container, not the entire mobile page.
+    await expect(container).toHaveCSS('overflow-x', 'auto');
     await expect
-        .poll(async () => container.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
         .toBe(true);
 }
 
@@ -164,7 +168,7 @@ test.describe('Admin dashboard', () => {
 });
 
 test.describe('Admin attempts', () => {
-    test('Admin attempts table shows all columns without horizontal scrolling', async ({
+    test('Admin attempts table keeps all columns accessible with horizontal scrolling', async ({
         page,
     }) => {
         await loginAs(page, ADMIN_EMAIL);
@@ -173,7 +177,7 @@ test.describe('Admin attempts', () => {
         await expect(page.locator('text=Admin — Attempts')).toBeVisible();
         expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
 
-        await expectAllTableColumnsVisible(page, ADMIN_ATTEMPTS_COLUMNS);
+        await expectTableColumnsAccessible(page, ADMIN_ATTEMPTS_COLUMNS);
         await expect(
             page.locator('.admin-wide-table tbody tr').first().getByRole('link', { name: 'edit' })
         ).toBeVisible();
@@ -181,7 +185,7 @@ test.describe('Admin attempts', () => {
 });
 
 test.describe('Admin completion events', () => {
-    test('Admin completion events table shows all columns without horizontal scrolling', async ({
+    test('Admin completion events table keeps all columns accessible with horizontal scrolling', async ({
         page,
     }) => {
         await loginAs(page, ADMIN_EMAIL);
@@ -190,7 +194,7 @@ test.describe('Admin completion events', () => {
         await expect(page.locator('text=Admin — Completion Events')).toBeVisible();
         expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
 
-        await expectAllTableColumnsVisible(page, ADMIN_COMPLETION_EVENTS_COLUMNS);
+        await expectTableColumnsAccessible(page, ADMIN_COMPLETION_EVENTS_COLUMNS);
     });
 
     test('Admin can see seeded completion events', async ({ page }) => {
@@ -337,17 +341,84 @@ test.describe('Admin puzzle CRUD', () => {
         await expect(page.locator('text=2099-12-31')).toBeVisible();
     });
 
-    test('Admin can create puzzles with specialized builders', async ({ page }) => {
+    test('Canvas builder multi-selects shapes to copy, move and delete', async ({ page }) => {
         await loginAs(page, ADMIN_EMAIL);
+        await startNewAdminPuzzle(page, '2099-11-20', 'canvas', 'E2E Canvas Multiselect');
+        const editor = page.getByTestId('canvas-editor');
+        await editor.scrollIntoViewIfNeeded();
+        const box = (await editor.boundingBox())!;
+        const at = (fx: number, fy: number) =>
+            [box.x + box.width * fx, box.y + box.height * fy] as const;
+        const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+            await page.mouse.move(...from);
+            await page.mouse.down();
+            await page.mouse.move(...to, { steps: 5 });
+            await page.mouse.up();
+        };
+        const count = page.getByTestId('canvas-selection-count');
+        const status = page.getByTestId('canvas-status');
 
-        await test.step('word editor', async () => {
+        // Three rectangles in a row.
+        await page.getByTestId('canvas-tool-rect').click();
+        await drag(at(0.05, 0.1), at(0.2, 0.3));
+        await drag(at(0.4, 0.1), at(0.55, 0.3));
+        await drag(at(0.75, 0.1), at(0.9, 0.3));
+        await expect(status).toContainText('3 / 200 shapes');
+
+        // A box dragged around the first two selects just those.
+        await page.getByTestId('canvas-tool-select').click();
+        await drag(at(0.02, 0.05), at(0.6, 0.4));
+        await expect(count).toHaveText('2 selected');
+        await expect(page.getByTestId('canvas-selected-2')).toHaveCount(0);
+
+        // Shift-click adds the third; Escape clears.
+        await page.getByTestId('canvas-shape-2').click({ modifiers: ['Shift'], force: true });
+        await expect(count).toHaveText('3 selected');
+        await page.keyboard.press('Escape');
+        await expect(count).toHaveCount(0);
+
+        // Select two again, drag one to move both together.
+        await drag(at(0.02, 0.05), at(0.6, 0.4));
+        const before = await page.getByTestId('canvas-shape-1').boundingBox();
+        await drag(at(0.47, 0.2), at(0.47, 0.6));
+        const after = await page.getByTestId('canvas-shape-1').boundingBox();
+        expect(after!.y).toBeGreaterThan(before!.y + 50);
+        const moved = await page.getByTestId('canvas-shape-0').boundingBox();
+        expect(moved!.y).toBeGreaterThan(before!.y + 50);
+
+        // Copy and paste the pair, then delete the pasted pair.
+        await page.keyboard.press('ControlOrMeta+c');
+        await page.keyboard.press('ControlOrMeta+v');
+        await expect(status).toContainText('5 / 200 shapes');
+        await expect(count).toHaveText('2 selected');
+        await page.getByTestId('canvas-delete').click();
+        await expect(status).toContainText('3 / 200 shapes');
+
+        // Select all and duplicate everything.
+        await page.keyboard.press('ControlOrMeta+a');
+        await expect(count).toHaveText('3 selected');
+        await page.getByTestId('canvas-duplicate').click();
+        await expect(status).toContainText('6 / 200 shapes');
+
+        // Delete key removes the selected group.
+        await page.keyboard.press('Delete');
+        await expect(status).toContainText('3 / 200 shapes');
+    });
+
+    test.describe('Specialized builders', () => {
+        test.describe.configure({ mode: 'default' });
+        test.beforeEach(async ({ page }) => {
+            await loginAs(page, ADMIN_EMAIL);
+        });
+
+        test('word editor', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-10-30', 'word', 'E2E Builder Word');
             await page.locator('textarea').first().fill('What word means daily puzzle?');
             await page.locator('input[required][type=text]').fill('routine');
             await saveAndExpectPuzzle(page, 'E2E Builder Word', '2099-10-30');
         });
 
-        await test.step('wordsearch builder', async () => {
+        test('wordsearch builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-10-31', 'wordsearch', 'E2E Builder Wordsearch');
             await expect(page.getByTestId('wordsearch-builder')).toBeVisible();
             for (const [index, letter] of ['E', 'A', 'R', 'T', 'H'].entries()) {
@@ -358,14 +429,14 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Wordsearch', '2099-10-31');
         });
 
-        await test.step('numgrid builder', async () => {
+        test('numgrid builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-01', 'numgrid', 'E2E Builder Numgrid');
             await expect(page.getByTestId('numgrid-builder')).toBeVisible();
             await page.getByTestId('numgrid-answer').fill('11');
             await saveAndExpectPuzzle(page, 'E2E Builder Numgrid', '2099-11-01');
         });
 
-        await test.step('word-wheel builder', async () => {
+        test('word-wheel builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-02', 'word-wheel', 'E2E Builder Word Wheel');
             await expect(page.getByTestId('word-wheel-builder')).toBeVisible();
             await page.getByTestId('word-wheel-letter-0-0').fill('S');
@@ -378,7 +449,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Word Wheel', '2099-11-02');
         });
 
-        await test.step('word ladder builder', async () => {
+        test('word ladder builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-03', 'ladder', 'E2E Builder Ladder');
             await expect(page.getByTestId('word-ladder-builder')).toBeVisible();
             await page.getByTestId('ladder-step-value-1').fill('Darn');
@@ -386,7 +457,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Ladder', '2099-11-03');
         });
 
-        await test.step('word ladder v2 builder', async () => {
+        test('word ladder v2 builder', async ({ page }) => {
             await startNewAdminPuzzle(
                 page,
                 '2099-11-12',
@@ -399,7 +470,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Ladder V2', '2099-11-12');
         });
 
-        await test.step('chess builder', async () => {
+        test('chess builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-13', 'chess', 'E2E Builder Chess');
             await expect(page.getByTestId('chess-builder')).toBeVisible();
             await page.getByRole('button', { name: 'Clear board' }).click();
@@ -416,7 +487,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Chess', '2099-11-13');
         });
 
-        await test.step('crossword builder keeps clues on their words', async () => {
+        test('crossword builder keeps clues on their words', async ({ page }) => {
             const clue = (dir: string, n: number) => page.getByTestId(`crossword-clue-${dir}-${n}`);
             await startNewAdminPuzzle(page, '2099-11-14', 'crossword', 'E2E Builder Crossword');
             await expect(page.getByTestId('crossword-builder')).toBeVisible();
@@ -441,7 +512,183 @@ test.describe('Admin puzzle CRUD', () => {
             await expect(clue('down', 2)).toHaveValue('Down 2');
         });
 
-        await test.step('choice builder', async () => {
+        test('canvas builder draws, edits, undoes and saves shapes', async ({ page }) => {
+            await startNewAdminPuzzle(page, '2099-11-19', 'canvas', 'E2E Builder Canvas');
+            await expect(page.getByTestId('canvas-builder')).toBeVisible();
+            // Palette: scenes start on the app background; swatches pick app colours.
+            await expect(page.getByTestId('canvas-swatch-background-background')).toHaveAttribute(
+                'aria-pressed',
+                'true'
+            );
+            await page.getByTestId('canvas-swatch-stroke-orange').click();
+            await page.getByTestId('canvas-swatch-fill-teal').click();
+
+            const editor = page.getByTestId('canvas-editor');
+            // Re-measured on every use: clicking a tool or swatch can scroll the page.
+            const at = async (fx: number, fy: number) => {
+                await editor.scrollIntoViewIfNeeded();
+                const box = (await editor.boundingBox())!;
+                return [box.x + box.width * fx, box.y + box.height * fy] as const;
+            };
+
+            // Rectangle: drag out a box.
+            await page.getByTestId('canvas-tool-rect').click();
+            await page.mouse.move(...(await at(0.2, 0.2)));
+            await page.mouse.down();
+            await page.mouse.move(...(await at(0.5, 0.5)), { steps: 5 });
+            await page.mouse.up();
+            await expect(page.getByTestId('canvas-shape-0')).toHaveCount(1);
+            await expect(page.getByTestId('canvas-status')).toContainText('1 / 200 shapes');
+            await expect(page.getByTestId('canvas-shape-0')).toHaveAttribute('stroke', '#ff9f43');
+            await expect(page.getByTestId('canvas-shape-0')).toHaveAttribute('fill', '#4ecca3');
+
+            // Ellipse then undo removes it, redo brings it back.
+            await page.getByTestId('canvas-tool-ellipse').click();
+            await page.mouse.move(...(await at(0.6, 0.6)));
+            await page.mouse.down();
+            await page.mouse.move(...(await at(0.9, 0.9)), { steps: 5 });
+            await page.mouse.up();
+            await expect(page.getByTestId('canvas-shape-1')).toHaveCount(1);
+            await page.getByTestId('canvas-undo').click();
+            await expect(page.getByTestId('canvas-shape-1')).toHaveCount(0);
+            await page.getByTestId('canvas-redo').click();
+            await expect(page.getByTestId('canvas-shape-1')).toHaveCount(1);
+
+            // Text label, with its content edited in the properties panel.
+            await page.getByTestId('canvas-tool-text').click();
+            await page.mouse.click(...(await at(0.1, 0.9)));
+            await page.getByTestId('canvas-text').fill('Hello');
+            await expect(page.getByTestId('canvas-shape-2')).toHaveText('Hello');
+
+            // Select and delete the ellipse.
+            await page.getByTestId('canvas-tool-select').click();
+            await page.getByTestId('canvas-shape-1').click({ force: true });
+            await page.getByTestId('canvas-delete').click();
+            await expect(page.getByTestId('canvas-status')).toContainText('2 / 200 shapes');
+
+            await page.getByTestId('canvas-answer').fill('rectangle|a box');
+            await saveAndExpectPuzzle(page, 'E2E Builder Canvas', '2099-11-19');
+
+            await page
+                .locator('tbody tr', { hasText: 'E2E Builder Canvas' })
+                .getByRole('link', { name: 'edit' })
+                .click();
+            await expect(page.getByTestId('canvas-status')).toContainText('2 / 200 shapes');
+            await expect(page.getByTestId('canvas-shape-1')).toHaveText('Hello');
+            await expect(page.getByTestId('canvas-answer')).toHaveValue('rectangle|a box');
+        });
+
+        test('number square builder works out the totals', async ({ page }) => {
+            await startNewAdminPuzzle(
+                page,
+                '2099-11-18',
+                'number-square',
+                'E2E Builder Number Square'
+            );
+            await expect(page.getByTestId('number-square-builder')).toBeVisible();
+            const grid = page.getByTestId('number-square-builder-grid');
+            const solution = [2, 3, 4, 5, 1, 6, 3, 2, 2];
+            for (const [i, n] of solution.entries()) {
+                await page.getByTestId(`number-square-builder-cell-${i}`).fill(String(n));
+            }
+            await expect(grid).toContainText('9'); // 2 + 3 + 4 before any operator change
+            await page.getByTestId('number-square-op-row-0-1').selectOption('*');
+            await expect(grid).toContainText('14'); // 2 + 3 × 4
+            for (const i of [0, 2, 4, 6, 8]) {
+                await page.getByTestId(`number-square-given-toggle-${i}`).check();
+            }
+            await saveAndExpectPuzzle(page, 'E2E Builder Number Square', '2099-11-18');
+
+            await page
+                .locator('tbody tr', { hasText: 'E2E Builder Number Square' })
+                .getByRole('link', { name: 'edit' })
+                .click();
+            await expect(page.getByTestId('number-square-builder-cell-1')).toHaveValue('3');
+            await expect(page.getByTestId('number-square-op-row-0-1')).toHaveValue('*');
+            await expect(page.getByTestId('number-square-given-toggle-4')).toBeChecked();
+            await expect(page.getByTestId('number-square-given-toggle-1')).not.toBeChecked();
+        });
+
+        test('word square builder flags asymmetric words', async ({ page }) => {
+            await startNewAdminPuzzle(page, '2099-11-17', 'word-square', 'E2E Builder Word Square');
+            await expect(page.getByTestId('word-square-builder')).toBeVisible();
+            await page.getByTestId('word-square-size').selectOption('3');
+            await page.getByTestId('word-square-word-1').fill('the');
+            await page.getByTestId('word-square-word-2').fill('ant');
+            await expect(page.getByTestId('word-square-status')).toContainText('Not a word square');
+            await page.getByTestId('word-square-word-2').fill('her');
+            await page.getByTestId('word-square-word-3').fill('era');
+            await expect(page.getByTestId('word-square-status')).not.toContainText(
+                'Not a word square'
+            );
+            for (const n of [1, 2, 3]) {
+                await page.getByTestId(`word-square-clue-input-${n}`).fill(`Clue ${n}`);
+            }
+            await saveAndExpectPuzzle(page, 'E2E Builder Word Square', '2099-11-17');
+
+            await page
+                .locator('tbody tr', { hasText: 'E2E Builder Word Square' })
+                .getByRole('link', { name: 'edit' })
+                .click();
+            await expect(page.getByTestId('word-square-word-3')).toHaveValue('ERA');
+            await expect(page.getByTestId('word-square-clue-input-2')).toHaveValue('Clue 2');
+        });
+
+        test('codeword builder keeps revealed letters through renumbering', async ({ page }) => {
+            await startNewAdminPuzzle(page, '2099-11-16', 'codeword', 'E2E Builder Codeword');
+            await expect(page.getByTestId('codeword-builder')).toBeVisible();
+            await page.getByTestId('codeword-grid-input').fill('CAT\nA#O\nBOW');
+            await expect(page.getByTestId('codeword-given-2')).toContainText('A · code 2');
+            await page.getByTestId('codeword-given-2').click();
+            await expect(page.getByTestId('codeword-status')).toContainText('6 distinct letters');
+            await expect(page.getByTestId('codeword-status')).toContainText('1 starter letters');
+
+            // A different grid shifts the codes: A becomes 5, and stays revealed.
+            await page.getByTestId('codeword-grid-input').fill('THE\nE#N\nAND');
+            await expect(page.getByTestId('codeword-given-5')).toContainText('A · code 5');
+            await expect(page.getByTestId('codeword-given-5')).toHaveAttribute(
+                'aria-pressed',
+                'true'
+            );
+            await saveAndExpectPuzzle(page, 'E2E Builder Codeword', '2099-11-16');
+
+            await page
+                .locator('tbody tr', { hasText: 'E2E Builder Codeword' })
+                .getByRole('link', { name: 'edit' })
+                .click();
+            await expect(page.getByTestId('codeword-given-5')).toHaveAttribute(
+                'aria-pressed',
+                'true'
+            );
+            await expect(page.getByTestId('codeword-status')).toContainText('1 starter letters');
+        });
+
+        test('sudoku builder saves and reloads', async ({ page }) => {
+            const answer =
+                '634915872915872634872634915349158726158726349726349158491587263587263491263491587';
+            const grid =
+                '000010002005000600870000005340100026100000040000009008400000000087003090203400080';
+            await startNewAdminPuzzle(page, '2099-11-15', 'sudoku', 'E2E Builder Sudoku');
+            await expect(page.getByTestId('sudoku-builder')).toBeVisible();
+            for (let i = 0; i < 81; i++) {
+                await page.getByTestId(`sudoku-builder-cell-${i}`).fill(answer[i]);
+            }
+            await page.getByTestId('sudoku-mode-givens').click();
+            for (let i = 0; i < 81; i++) {
+                if (grid[i] !== '0') await page.getByTestId(`sudoku-builder-cell-${i}`).click();
+            }
+            await expect(page.getByTestId('sudoku-builder-status')).toContainText('25 givens');
+            await saveAndExpectPuzzle(page, 'E2E Builder Sudoku', '2099-11-15');
+
+            await page
+                .locator('tbody tr', { hasText: 'E2E Builder Sudoku' })
+                .getByRole('link', { name: 'edit' })
+                .click();
+            await expect(page.getByTestId('sudoku-builder-cell-0')).toHaveValue('6');
+            await expect(page.getByTestId('sudoku-builder-status')).toContainText('25 givens');
+        });
+
+        test('choice builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-04', 'choice', 'E2E Builder Choice');
             await expect(page.getByTestId('choice-builder')).toBeVisible();
             await page.getByTestId('choice-prompt').fill('Which option is correct?');
@@ -451,7 +698,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Choice', '2099-11-04');
         });
 
-        await test.step('order builder', async () => {
+        test('order builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-05', 'order', 'E2E Builder Order');
             await expect(page.getByTestId('order-builder')).toBeVisible();
             await page.getByTestId('order-prompt').fill('Sort these alphabetically:');
@@ -461,7 +708,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Order', '2099-11-05');
         });
 
-        await test.step('match builder', async () => {
+        test('match builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-06', 'match', 'E2E Builder Match');
             await expect(page.getByTestId('match-builder')).toBeVisible();
             await page.getByTestId('match-prompt').fill('Match each letter to its number:');
@@ -473,7 +720,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Match', '2099-11-06');
         });
 
-        await test.step('connections builder', async () => {
+        test('connections builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-07', 'connections', 'E2E Builder Connections');
             await expect(page.getByTestId('connections-builder')).toBeVisible();
             await page.getByTestId('connections-prompt').fill('Group these words:');
@@ -486,7 +733,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Connections', '2099-11-07');
         });
 
-        await test.step('connections builder with more than 2 items per group', async () => {
+        test('connections builder with more than 2 items per group', async ({ page }) => {
             await startNewAdminPuzzle(
                 page,
                 '2099-11-11',
@@ -517,7 +764,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Connections 4 Items', '2099-11-11');
         });
 
-        await test.step('scrabble builder', async () => {
+        test('scrabble builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-08', 'scrabble', 'E2E Builder Scrabble');
             await expect(page.getByTestId('scrabble-builder')).toBeVisible();
             await page.getByTestId('scrabble-prompt').fill('Find the best word and score:');
@@ -526,7 +773,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Scrabble', '2099-11-08');
         });
 
-        await test.step('countdown builder', async () => {
+        test('countdown builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-09', 'countdown', 'E2E Builder Countdown');
             await expect(page.getByTestId('countdown-builder')).toBeVisible();
             await page.getByTestId('countdown-target').fill('306');
@@ -535,7 +782,7 @@ test.describe('Admin puzzle CRUD', () => {
             await saveAndExpectPuzzle(page, 'E2E Builder Countdown', '2099-11-09');
         });
 
-        await test.step('clue-reveal builder', async () => {
+        test('clue-reveal builder', async ({ page }) => {
             await startNewAdminPuzzle(page, '2099-11-10', 'clue-reveal', 'E2E Builder Clue Reveal');
             await expect(page.getByTestId('clue-reveal-builder')).toBeVisible();
             await page.getByTestId('clue-reveal-prompt').fill('Who am I?');

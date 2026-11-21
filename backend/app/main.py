@@ -15,7 +15,7 @@ from sqlalchemy import text as _text
 
 from .database import Base, engine
 from .puzzle import calculate_archive_score
-from .routers import account, admin, archive, auth, leagues, puzzle
+from .routers import account, admin, archive, auth, leagues, progress, puzzle
 
 Base.metadata.create_all(bind=engine)
 
@@ -113,6 +113,7 @@ with engine.connect() as _conn:
 limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title="Puzzle Pause API", version="2.0.0")
+app.include_router(progress.router, prefix="/api")
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]

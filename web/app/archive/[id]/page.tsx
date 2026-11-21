@@ -47,7 +47,7 @@ export default async function ArchivePuzzlePage({ params }: { params: Promise<{ 
             <Link href="/archive" className="back-link">
                 <span className="gt">&gt;</span>Back to archive
             </Link>
-            <ArchivePuzzleActions puzzle={puzzle!} isLoggedIn={!!user} />
+            <ArchivePuzzleActions puzzle={puzzle!} isLoggedIn={!!user} userId={user?.id ?? null} />
         </PageShell>
     );
 }

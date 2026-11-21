@@ -97,6 +97,21 @@ export function countCompletionEventsForPuzzle(puzzleId: number): number {
     }
 }
 
+export function countUserCompletionEvents(puzzleId: number, email: string): number {
+    const db = new Database(DB_PATH, { readonly: true });
+    try {
+        const row = db
+            .prepare(
+                `SELECT COUNT(*) as count FROM puzzle_completion_events e
+            JOIN users u ON u.id = e.user_id WHERE e.puzzle_id = ? AND u.email = ?`
+            )
+            .get(puzzleId, email) as { count: number };
+        return row.count;
+    } finally {
+        db.close();
+    }
+}
+
 export function getUserByEmail(
     email: string
 ): { id: number; email: string; display_name: string } | null {

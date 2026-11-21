@@ -6,16 +6,19 @@ import PuzzleShell from '@/components/puzzle-types/PuzzleShell';
 export default function PuzzleActions({
     puzzle,
     isLoggedIn,
+    userId,
 }: {
     puzzle: Puzzle;
     isLoggedIn: boolean;
+    userId?: number | null;
 }) {
     return (
         <PuzzleShell
-            key={puzzle.id}
+            key={`${puzzle.id}:${userId ?? 'guest'}`}
             puzzle={puzzle}
             initialAttempt={puzzle.attempt}
             isLoggedIn={isLoggedIn}
+            progressUserId={userId ?? (isLoggedIn ? undefined : null)}
             onAttempt={(guess, openedAt, penalties) =>
                 api.puzzle.attempt(puzzle.id, guess, openedAt, penalties)
             }

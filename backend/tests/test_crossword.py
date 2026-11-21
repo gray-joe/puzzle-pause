@@ -65,10 +65,22 @@ def test_ragged_layout_rejected():
         validate_puzzle("crossword", _question(layout=["...", "..", "..."]), ANSWER)
 
 
-def test_too_large_rejected():
-    layout = ["." * 16] * 16
-    with pytest.raises(ValueError, match="3–15 rows"):
-        validate_puzzle("crossword", _question(layout=layout), "A" * 256)
+@pytest.mark.parametrize("rows, cols", [(16, 16), (25, 25), (3, 25), (25, 3)])
+def test_large_grid_valid(rows, cols):
+    layout = ["." * cols] * rows
+    across, down = crossword_numbers(layout)
+    clues = {
+        "across": {n: "Across clue" for n in across},
+        "down": {n: "Down clue" for n in down},
+    }
+    validate_puzzle("crossword", _question(layout=layout, clues=clues), "A" * (rows * cols))
+
+
+@pytest.mark.parametrize("rows, cols", [(26, 3), (3, 26), (2, 3), (3, 2)])
+def test_out_of_bounds_rejected(rows, cols):
+    layout = ["." * cols] * rows
+    with pytest.raises(ValueError, match="3–25"):
+        validate_puzzle("crossword", _question(layout=layout), "A" * (rows * cols))
 
 
 def test_guess_is_case_insensitive():

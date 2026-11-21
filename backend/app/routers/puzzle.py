@@ -21,6 +21,9 @@ from ..auth import (
 from ..chess_utils import check_chess_answer
 from ..database import get_db
 from ..models import Attempt, Puzzle, PuzzleCompletionEvent, User
+from ..codeword import check_codeword_answer
+from ..number_square import check_number_square_answer
+from ..word_square import check_word_square_answer
 from ..puzzle import calculate_score, check_answer, get_puzzle_date
 from ..schemas import AttemptRequest, AttemptResponse, HintRequest, HintResponse
 from ..word_ladder_v2 import (
@@ -84,6 +87,12 @@ def _check_puzzle_answer(puzzle: Puzzle, guess: str) -> bool:
             return check_chess_answer(puzzle.question, puzzle.answer, guess)
         except ValueError:
             return False
+    if puzzle.puzzle_type == "number-square":
+        return check_number_square_answer(puzzle.question, guess)
+    if puzzle.puzzle_type == "word-square":
+        return check_word_square_answer(puzzle.question, guess)
+    if puzzle.puzzle_type == "codeword":
+        return check_codeword_answer(puzzle.question, guess)
     if puzzle.puzzle_type == "word-ladder-v2":
         return check_word_ladder_v2_answer(puzzle.question, guess)
     return check_answer(guess, puzzle.answer)
@@ -359,6 +368,9 @@ def _give_up_attempt(
         )
 
     if not attempt.gave_up:
+        from .progress import clear_progress
+
+        clear_progress(db, user.id, puzzle.id)
         attempt.gave_up = 1
         attempt.score = 0
         attempt.source = source
@@ -594,6 +606,9 @@ def submit_attempt(
             attempt.hint_used,
             penalty,
         )
+        from .progress import clear_progress
+
+        clear_progress(db, user.id, puzzle.id)
         attempt.solved = 1
         attempt.score = score
         attempt.source = "daily"

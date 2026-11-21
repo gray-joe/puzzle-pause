@@ -236,6 +236,7 @@ def delete_account(
         {"uid": user.id, "email": user.email},
     )
     db.execute(text("DELETE FROM sessions WHERE user_id = :uid"), {"uid": user.id})
+    db.execute(text("DELETE FROM puzzle_progress WHERE user_id = :uid"), {"uid": user.id})
     db.execute(text("DELETE FROM attempts WHERE user_id = :uid"), {"uid": user.id})
     db.execute(
         text("DELETE FROM puzzle_completion_events WHERE user_id = :uid"),

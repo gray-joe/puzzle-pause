@@ -11,7 +11,15 @@ import json
 import re
 
 from .chess_utils import validate_chess_puzzle
-from .word_ladder_v2 import validate_word_ladder_v2_puzzle
+from .number_square import (
+    MAX_VALUE,
+    OPS,
+    invalid_reason,
+    parse_numbers,
+)
+from .word_square import invalid_square_reason
+from .codeword import check_codeword_answer, grid_words
+from .word_ladder_v2 import is_dictionary_word, validate_word_ladder_v2_puzzle
 
 
 def validate_puzzle(puzzle_type: str, question: str, answer: str) -> None:
@@ -36,6 +44,11 @@ def validate_puzzle(puzzle_type: str, question: str, answer: str) -> None:
         "chess": _validate_chess,
         "word-ladder-v2": _validate_word_ladder_v2,
         "crossword": _validate_crossword,
+        "sudoku": _validate_sudoku,
+        "codeword": _validate_codeword,
+        "word-square": _validate_word_square,
+        "number-square": _validate_number_square,
+        "canvas": _validate_canvas,
     }
     validator = validators.get(puzzle_type)
     if validator:
@@ -326,11 +339,11 @@ def _validate_crossword(question: str, answer: str) -> None:
     layout = data["layout"]
     if not isinstance(layout, list) or not all(isinstance(r, str) for r in layout):
         raise ValueError("crossword question 'layout' must be an array of strings")
-    if not 3 <= len(layout) <= 15:
-        raise ValueError("crossword layout must have 3–15 rows")
+    if not 3 <= len(layout) <= 25:
+        raise ValueError("crossword layout must have 3–25 rows")
     cols = len(layout[0])
-    if not 3 <= cols <= 15 or any(len(r) != cols for r in layout):
-        raise ValueError("crossword layout rows must all be the same length (3–15)")
+    if not 3 <= cols <= 25 or any(len(r) != cols for r in layout):
+        raise ValueError("crossword layout rows must all be the same length (3–25)")
     if any(ch not in ".#" for r in layout for ch in r):
         raise ValueError("crossword layout may only contain '.' and '#'")
 
@@ -365,6 +378,228 @@ def _validate_crossword(question: str, answer: str) -> None:
             )
         if any(not isinstance(v, str) or not v.strip() for v in given.values()):
             raise ValueError(f"crossword {direction} clues must be non-empty strings")
+
+
+def _count_sudoku_solutions(grid: list[int], limit: int = 2) -> int:
+    """Backtracking count of solutions (stops at `limit`); picks the most-constrained cell."""
+
+    def options(i: int) -> set[int]:
+        r, c = divmod(i, 9)
+        used = {grid[r * 9 + k] for k in range(9)} | {grid[k * 9 + c] for k in range(9)}
+        br, bc = r - r % 3, c - c % 3
+        used |= {grid[(br + a) * 9 + bc + b] for a in range(3) for b in range(3)}
+        return set(range(1, 10)) - used
+
+    empty = [i for i, v in enumerate(grid) if v == 0]
+    if not empty:
+        return 1
+    cell, opts = min(((i, options(i)) for i in empty), key=lambda t: len(t[1]))
+    total = 0
+    for v in opts:
+        grid[cell] = v
+        total += _count_sudoku_solutions(grid, limit - total)
+        grid[cell] = 0
+        if total >= limit:
+            break
+    return total
+
+
+def _validate_sudoku(question: str, answer: str) -> None:
+    """sudoku — JSON with prompt and grid (81 chars, '0' for blanks); answer is the 81-digit
+    solution. The puzzle must have exactly one solution."""
+    data = _parse_json_question(question, ["prompt", "grid"])
+    grid = data["grid"]
+    if not isinstance(grid, str) or not re.fullmatch(r"[0-9]{81}", grid):
+        raise ValueError("sudoku question 'grid' must be 81 digits (0 for blanks)")
+    if not re.fullmatch(r"[1-9]{81}", answer):
+        raise ValueError("sudoku answer must be 81 digits 1–9")
+    if any(g != "0" and g != a for g, a in zip(grid, answer)):
+        raise ValueError("sudoku answer must keep the given digits")
+    units = [range(r * 9, r * 9 + 9) for r in range(9)]
+    units += [range(c, 81, 9) for c in range(9)]
+    units += [
+        [(br + a) * 9 + bc + b for a in range(3) for b in range(3)]
+        for br in (0, 3, 6)
+        for bc in (0, 3, 6)
+    ]
+    if any(len({answer[i] for i in unit}) != 9 for unit in units):
+        raise ValueError("sudoku answer is not a valid solution")
+    if _count_sudoku_solutions([int(g) for g in grid]) != 1:
+        raise ValueError("sudoku puzzle must have exactly one solution")
+
+
+def _validate_codeword(question: str, answer: str) -> None:
+    """codeword — JSON with prompt, cells (rows of 0 = black or 1–26 = letter code) and givens
+    (code -> revealed letter); answer is the grid row-major with '#' for blacks."""
+    data = _parse_json_question(question, ["prompt", "cells", "givens"])
+    cells = data["cells"]
+    if not isinstance(cells, list) or not all(isinstance(r, list) for r in cells):
+        raise ValueError("codeword question 'cells' must be an array of arrays")
+    if not 3 <= len(cells) <= 25:
+        raise ValueError("codeword cells must have 3–25 rows")
+    cols = len(cells[0])
+    if not 3 <= cols <= 25 or any(len(r) != cols for r in cells):
+        raise ValueError("codeword cell rows must all be the same length (3–25)")
+    flat = [c for r in cells for c in r]
+    if any(type(c) is not int or not 0 <= c <= 26 for c in flat):
+        raise ValueError("codeword cells must be integers 0 (black) to 26")
+    if len(answer) != len(flat):
+        raise ValueError(
+            f"codeword answer must be {len(flat)} characters (rows × cols), got {len(answer)}"
+        )
+
+    letter_for: dict[int, str] = {}
+    for i, (code, ch) in enumerate(zip(flat, answer)):
+        if (code == 0) != (ch == "#"):
+            raise ValueError(f"codeword answer black squares must match cells (cell {i})")
+        if code and not re.fullmatch(r"[A-Z]", ch):
+            raise ValueError(f"codeword answer letters must be uppercase A–Z (cell {i})")
+        if code and letter_for.setdefault(code, ch) != ch:
+            raise ValueError(f"codeword code {code} must always be the same letter")
+    if len(set(letter_for.values())) != len(letter_for):
+        raise ValueError("codeword codes must map to different letters")
+
+    givens = data["givens"]
+    if not isinstance(givens, dict):
+        raise ValueError("codeword 'givens' must be an object")
+    for key, letter in givens.items():
+        if not key.isdigit() or letter_for.get(int(key)) != letter:
+            raise ValueError(f"codeword given {key}={letter!r} doesn't match the answer")
+    if not check_codeword_answer(question, answer):
+        invalid = [
+            w for w in grid_words(answer, cols) if not is_dictionary_word(w.lower())
+        ]
+        raise ValueError(f"codeword answer contains invalid words: {', '.join(invalid)}")
+
+
+def _validate_word_square(question: str, answer: str) -> None:
+    """word-square — JSON with prompt, size (3–6) and one clue per word; answer is the
+    size×size grid row-major (row N and column N are the same word)."""
+    data = _parse_json_question(question, ["prompt", "size", "clues"])
+    size = data["size"]
+    if type(size) is not int or not 3 <= size <= 6:
+        raise ValueError("word-square size must be an integer 3–6")
+    clues = data["clues"]
+    if (
+        not isinstance(clues, list)
+        or len(clues) != size
+        or any(not isinstance(c, str) or not c.strip() for c in clues)
+    ):
+        raise ValueError(f"word-square needs {size} non-empty clues")
+    if reason := invalid_square_reason(size, answer):
+        raise ValueError(f"word-square answer {reason}")
+
+
+def _validate_number_square(question: str, answer: str) -> None:
+    """number-square — 3×3 numbers joined by row/column operators (+ - * /, ×/÷ first).
+    JSON: prompt, cells (9, null = blank, else a given), row_ops/col_ops (3 × 2 operators),
+    row_results/col_results (3 integers). Answer: the 9 numbers, comma-separated."""
+    data = _parse_json_question(
+        question,
+        ["prompt", "cells", "row_ops", "col_ops", "row_results", "col_results"],
+    )
+
+    def is_int(v: object) -> bool:
+        return type(v) is int
+
+    cells = data["cells"]
+    if (
+        not isinstance(cells, list)
+        or len(cells) != 9
+        or any(c is not None and not (is_int(c) and 0 <= c <= MAX_VALUE) for c in cells)
+    ):
+        raise ValueError(f"number-square 'cells' must be 9 entries, null or 0–{MAX_VALUE}")
+    for key in ("row_ops", "col_ops"):
+        ops = data[key]
+        if (
+            not isinstance(ops, list)
+            or len(ops) != 3
+            or any(
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or any(op not in OPS for op in pair)
+                for pair in ops
+            )
+        ):
+            raise ValueError(f"number-square '{key}' must be 3 pairs of + - * /")
+    for key in ("row_results", "col_results"):
+        results = data[key]
+        if not isinstance(results, list) or len(results) != 3 or not all(map(is_int, results)):
+            raise ValueError(f"number-square '{key}' must be 3 integers")
+
+    numbers = parse_numbers(answer)
+    if numbers is None:
+        raise ValueError(
+            f"number-square answer must be 9 comma-separated numbers 0–{MAX_VALUE}"
+        )
+    if reason := invalid_reason(data, numbers):
+        raise ValueError(f"number-square answer {reason}")
+
+
+CANVAS_COLOR = re.compile(r"none|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}")
+CANVAS_MAX_SHAPES = 200
+CANVAS_MAX_BYTES = 50_000
+# Numeric fields per shape type; all shapes also take optional fill/stroke/strokeWidth.
+CANVAS_SHAPES = {
+    "rect": ("x", "y", "w", "h"),
+    "ellipse": ("cx", "cy", "rx", "ry"),
+    "line": ("x1", "y1", "x2", "y2"),
+    "path": (),
+    "text": ("x", "y", "size"),
+}
+
+
+def _canvas_number(value: object) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and -1000 <= value <= 3000
+    )
+
+
+def _validate_canvas(question: str, answer: str) -> None:
+    """canvas — JSON with prompt and shapes (rect/ellipse/line/path/text drawn in an 800×600
+    scene); answer is freeform text (non-empty)."""
+    if len(question) > CANVAS_MAX_BYTES:
+        raise ValueError("canvas scene is too large")
+    data = _parse_json_question(question, ["prompt", "shapes"])
+    shapes = data["shapes"]
+    if not isinstance(shapes, list) or not 1 <= len(shapes) <= CANVAS_MAX_SHAPES:
+        raise ValueError(f"canvas needs 1–{CANVAS_MAX_SHAPES} shapes")
+    background = data.get("background", "#ffffff")
+    if not isinstance(background, str) or not CANVAS_COLOR.fullmatch(background):
+        raise ValueError("canvas background must be a #rgb/#rrggbb colour")
+
+    for i, shape in enumerate(shapes, 1):
+        kind = shape.get("type") if isinstance(shape, dict) else None
+        if kind not in CANVAS_SHAPES:
+            raise ValueError(f"canvas shape {i} has an unknown type")
+        if not all(_canvas_number(shape.get(f)) for f in CANVAS_SHAPES[kind]):
+            raise ValueError(f"canvas shape {i} has invalid coordinates")
+        for key in ("fill", "stroke"):
+            color = shape.get(key, "none")
+            if not isinstance(color, str) or not CANVAS_COLOR.fullmatch(color):
+                raise ValueError(f"canvas shape {i} {key} must be a #rgb/#rrggbb colour")
+        width = shape.get("strokeWidth", 1)
+        if not _canvas_number(width) or not 0 <= width <= 50:
+            raise ValueError(f"canvas shape {i} strokeWidth must be 0–50")
+        if kind == "path":
+            points = shape.get("points")
+            if (
+                not isinstance(points, list)
+                or not 2 <= len(points) <= 2000
+                or not all(
+                    isinstance(p, list) and len(p) == 2 and all(map(_canvas_number, p))
+                    for p in points
+                )
+            ):
+                raise ValueError(f"canvas shape {i} path needs 2–2000 [x, y] points")
+        if kind == "text":
+            text = shape.get("text")
+            if not isinstance(text, str) or not 1 <= len(text) <= 100:
+                raise ValueError(f"canvas shape {i} text must be 1–100 characters")
+    if not answer.strip():
+        raise ValueError("canvas answer must not be empty")
 
 
 def _validate_clue_reveal(question: str, answer: str) -> None:

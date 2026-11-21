@@ -51,7 +51,8 @@ test('dictionary-valid path solves the puzzle', async ({ page }) => {
 
     await result.expectVisible();
     await expect(result.score).not.toHaveText('0');
-    await expect(result.panel).toContainText('Congratulations! The shortest route was');
+    await expect(result.panel).toContainText('Example shortest route:');
+    await expect(page.getByTestId('result-your-answer')).toHaveText('Your answer: cord, card, ward');
 });
 
 let scoreWithoutFinalWord: string | null = null;

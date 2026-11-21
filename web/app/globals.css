@@ -275,6 +275,15 @@ td .gt {
     overflow-x: auto;
 }
 
+.admin-table-actions {
+    white-space: nowrap;
+}
+
+.admin-table-actions a {
+    display: inline-block;
+    padding: 6px 0;
+}
+
 /* List rows */
 .list-row {
     padding: 8px 0;

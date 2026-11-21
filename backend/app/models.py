@@ -76,6 +76,7 @@ class Puzzle(Base):
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
 
+    progress: Mapped[list["PuzzleProgress"]] = relationship(cascade="all, delete-orphan")
     attempts: Mapped[list["Attempt"]] = relationship(back_populates="puzzle")
     completion_events: Mapped[list["PuzzleCompletionEvent"]] = relationship(
         back_populates="puzzle", cascade="all, delete-orphan"
@@ -110,6 +111,20 @@ class Attempt(Base):
 
     user: Mapped["User"] = relationship(back_populates="attempts")
     puzzle: Mapped["Puzzle"] = relationship(back_populates="attempts")
+
+
+class PuzzleProgress(Base):
+    """Versioned drafts, separate from authoritative scoring/attempt data."""
+
+    __tablename__ = "puzzle_progress"
+    __table_args__ = (UniqueConstraint("user_id", "puzzle_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    puzzle_id: Mapped[int] = mapped_column(ForeignKey("puzzles.id"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    entries: Mapped[str | None] = mapped_column(Text)
 
 
 class PuzzleCompletionEvent(Base):
