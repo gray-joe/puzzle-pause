@@ -452,6 +452,8 @@ Countdown submissions encode the selected tiles as a JSON string, for example
 `["50","×","6","+","3","×","2"]`. The server checks allowed operators,
 uses each supplied number at most once, and evaluates the expression with exact
 fractions rather than executing submitted code. A bare target is not a solution.
+The ten-point Countdown hint purchase also unlocks the running total; the hint
+and Show total controls buy the same aid, never two separate charges.
 
 Clue Reveal's first clue is public immediately; subsequent clues are returned
 through the hint flow. Connections category names are also withheld until

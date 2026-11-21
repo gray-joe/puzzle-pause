@@ -8,7 +8,8 @@ interface Props {
     puzzle: Puzzle;
     solved: boolean;
     onSubmit: (g: string) => void;
-    onHint: () => void;
+    onHint: () => Promise<boolean>;
+    hint?: string | null;
     loading: boolean;
 }
 interface CountdownData {
@@ -32,11 +33,19 @@ function evalExpression(tokens: string[]): number | null {
     }
 }
 
-export default function CountdownPuzzle({ puzzle, solved, onSubmit, onHint, loading }: Props) {
+export default function CountdownPuzzle({
+    puzzle,
+    solved,
+    onSubmit,
+    onHint,
+    hint,
+    loading,
+}: Props) {
     const data = parseQuestion<CountdownData>(puzzle.question);
     const [tokens, setTokens] = useState<string[]>([]);
     const [usedNumbers, setUsedNumbers] = useState<number[]>([]);
-    const [showTotal, setShowTotal] = useState(false);
+    const [totalPurchased, setTotalPurchased] = useState(false);
+    const showTotal = totalPurchased || !!hint;
 
     if (!data)
         return (
@@ -246,7 +255,10 @@ export default function CountdownPuzzle({ puzzle, solved, onSubmit, onHint, load
                         {!showTotal && (
                             <button
                                 className="action-btn secondary"
-                                onClick={() => setShowTotal(true)}
+                                onClick={async () => {
+                                    if (await onHint()) setTotalPurchased(true);
+                                }}
+                                disabled={loading}
                                 data-testid="show-total-btn"
                                 style={{ flex: 1 }}
                             >

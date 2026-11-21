@@ -196,7 +196,7 @@ describe('CountdownPuzzle expression building', () => {
                 puzzle={makePuzzle(VALID_QUESTION)}
                 solved={false}
                 onSubmit={() => {}}
-                onHint={() => {}}
+                onHint={async () => true}
                 loading={false}
             />
         );
@@ -250,7 +250,7 @@ describe('CountdownPuzzle expression building', () => {
                 puzzle={makePuzzle(VALID_QUESTION)}
                 solved={false}
                 onSubmit={() => {}}
-                onHint={() => {}}
+                onHint={async () => true}
                 loading={false}
             />
         );
@@ -267,11 +267,45 @@ describe('CountdownPuzzle expression building', () => {
                 puzzle={makePuzzle(VALID_QUESTION)}
                 solved={false}
                 onSubmit={() => {}}
-                onHint={() => {}}
+                onHint={async () => true}
                 loading={false}
             />
         );
         await userEvent.click(screen.getByTestId('show-total-btn'));
+        expect(screen.queryByTestId('show-total-btn')).not.toBeInTheDocument();
+    });
+
+    it('keeps the total hidden when the purchase fails', async () => {
+        const onHint = vi.fn().mockResolvedValue(false);
+        render(
+            <CountdownPuzzle
+                puzzle={makePuzzle(VALID_QUESTION)}
+                solved={false}
+                onSubmit={() => {}}
+                onHint={onHint}
+                loading={false}
+            />
+        );
+        await userEvent.click(screen.getByTestId('number-tile-0'));
+        await userEvent.click(screen.getByTestId('show-total-btn'));
+        expect(onHint).toHaveBeenCalledOnce();
+        expect(screen.queryByTestId('expression-result')).not.toBeInTheDocument();
+        expect(screen.getByTestId('show-total-btn')).toBeEnabled();
+    });
+
+    it('restores a previously purchased total', async () => {
+        render(
+            <CountdownPuzzle
+                puzzle={makePuzzle(VALID_QUESTION)}
+                solved={false}
+                onSubmit={() => {}}
+                onHint={async () => true}
+                hint="Running total enabled"
+                loading={false}
+            />
+        );
+        await userEvent.click(screen.getByTestId('number-tile-0'));
+        expect(screen.getByTestId('expression-result')).toHaveTextContent('75');
         expect(screen.queryByTestId('show-total-btn')).not.toBeInTheDocument();
     });
 

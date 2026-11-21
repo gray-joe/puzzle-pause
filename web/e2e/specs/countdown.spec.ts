@@ -53,7 +53,7 @@ test('clicking operator tiles builds the expression', async ({ page }) => {
 });
 
 test('running total is hidden until Show total is clicked', async ({ page }) => {
-    await loginAs(page, 'countdown-user@example.com');
+    await loginAs(page, 'countdown-total@example.com');
     await page.goto('/archive/24');
 
     await page.getByTestId('number-tile-1').click(); // 50
@@ -106,10 +106,12 @@ test('hint can be revealed', async ({ page }) => {
     await expect(puzzle.hintBtn).not.toBeVisible();
 });
 
-test('submitting the correct answer solves the puzzle', async ({ page }) => {
+test('submitting the correct answer solves the puzzle and charges for the total', async ({
+    page,
+}) => {
     const result = new ResultPage(page);
 
-    await loginAs(page, 'countdown-user@example.com');
+    await loginAs(page, 'countdown-solve@example.com');
     await page.goto('/archive/24');
 
     // 50 × 6 + 3 × 2 = 300 + 6 = 306
@@ -127,6 +129,7 @@ test('submitting the correct answer solves the puzzle', async ({ page }) => {
 
     await result.expectVisible();
     await result.expectAnswer('306');
+    await result.expectScoreValue('80');
 
     await expect(page.getByTestId('expression-display')).not.toBeVisible();
     await expect(page.getByTestId('submit-btn')).not.toBeVisible();

@@ -172,12 +172,12 @@ export default function PuzzleShell({
         }
     }
 
-    async function revealHint() {
-        if (loading) return;
+    async function revealHint(): Promise<boolean> {
+        if (loading) return false;
         const isConnections = puzzle.puzzle_type === 'connections';
         const isClueReveal = puzzle.puzzle_type === 'clue-reveal';
         const isMultiHint = isConnections || isClueReveal;
-        if (!isMultiHint && hintUsed) return;
+        if (!isMultiHint && hintUsed) return true;
         setLoading(true);
         try {
             const { hint: h, total_hints } = await onHint(hintsRevealed);
@@ -187,8 +187,10 @@ export default function PuzzleShell({
             if (isMultiHint) {
                 setHintsRevealed((n) => n + 1);
             }
+            return true;
         } catch (err: any) {
             setFeedback(err.message ?? 'No hint available');
+            return false;
         } finally {
             setLoading(false);
         }
@@ -415,7 +417,7 @@ function PuzzleTypeRenderer(props: {
     puzzle: Puzzle;
     solved: boolean;
     onSubmit: (guess: string) => Promise<AttemptResult | undefined>;
-    onHint: () => void;
+    onHint: () => Promise<boolean>;
     loading: boolean;
     hint: string | null;
     hintsRevealed: number;

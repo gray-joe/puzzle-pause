@@ -114,6 +114,8 @@ def _hint_items(puzzle_type: str, question: str, hint: str | None) -> list[str]:
             return json.loads(question).get("clues", [])[1:]
     except (json.JSONDecodeError, AttributeError):
         pass
+    if puzzle_type == "countdown":
+        return [hint or "Running total enabled"]
     return [hint] if hint else []
 
 
