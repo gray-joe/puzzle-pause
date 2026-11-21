@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session
 from ..auth import GUEST_SESSION_COOKIE, get_current_user, require_user
 from ..database import get_db
 from ..puzzle import get_puzzle_date, get_week_start
-from .puzzle import _get_streak
 from ..schemas import (
     AccountResponse,
     AccountStatsResponse,
     UpdateAccountRequest,
     UserResponse,
 )
+from .puzzle import _get_streak
 
 router = APIRouter(prefix="/account", tags=["account"])
 limiter = Limiter(key_func=get_remote_address)

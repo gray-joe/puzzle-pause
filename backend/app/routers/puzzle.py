@@ -1,5 +1,6 @@
 import json
 from datetime import date, datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -15,12 +16,11 @@ from ..auth import (
     require_user,
 )
 from ..chess_utils import check_chess_answer
+from ..codeword import check_codeword_answer
 from ..countdown import check_countdown_answer
 from ..database import get_db
 from ..models import Attempt, Puzzle, PuzzleCompletionEvent, User
-from ..codeword import check_codeword_answer
 from ..number_square import check_number_square_answer
-from ..word_square import check_word_square_answer
 from ..puzzle import (
     calculate_score,
     check_answer,
@@ -32,6 +32,7 @@ from ..word_ladder_v2 import (
     check_word_ladder_v2_answer,
     word_ladder_v2_length_penalty,
 )
+from ..word_square import check_word_square_answer
 
 router = APIRouter(prefix="/puzzle", tags=["puzzle"])
 limiter = Limiter(key_func=get_remote_address)

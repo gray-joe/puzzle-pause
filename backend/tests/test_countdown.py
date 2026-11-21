@@ -3,8 +3,8 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from app.countdown import check_countdown_answer
 from app.auth import create_jwt
+from app.countdown import check_countdown_answer
 from app.models import Puzzle, User
 from app.models import Session as UserSession
 from app.puzzle import get_puzzle_date

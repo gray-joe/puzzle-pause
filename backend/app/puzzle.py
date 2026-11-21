@@ -1,6 +1,6 @@
 import re
-from math import hypot
 from datetime import date, datetime, timedelta, timezone
+from math import hypot
 from zoneinfo import ZoneInfo
 
 _LONDON = ZoneInfo("Europe/London")

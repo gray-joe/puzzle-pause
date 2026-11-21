@@ -16,8 +16,8 @@ _test_directory = tempfile.TemporaryDirectory(prefix="puzzle-tests-")
 TEST_DATABASE_URL = f"sqlite:///{Path(_test_directory.name) / 'test.db'}"
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
-from app.database import Base, get_db
-from app.main import app
+from app.database import Base, get_db  # noqa: E402
+from app.main import app  # noqa: E402
 
 engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
