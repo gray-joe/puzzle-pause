@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 
 # Auth
@@ -182,8 +183,15 @@ class UpdateAttemptRequest(BaseModel):
 
 
 # Admin puzzle
+PuzzleDate = Annotated[
+    str,
+    Field(max_length=10),
+    AfterValidator(lambda value: date.fromisoformat(value).isoformat()),
+]
+
+
 class CreatePuzzleRequest(BaseModel):
-    puzzle_date: str = Field(max_length=10)
+    puzzle_date: PuzzleDate
     puzzle_type: str = Field(max_length=20)
     puzzle_name: str = Field(default="", max_length=200)
     question: str = Field(max_length=50000)
@@ -193,7 +201,7 @@ class CreatePuzzleRequest(BaseModel):
 
 
 class UpdatePuzzleRequest(BaseModel):
-    puzzle_date: str | None = Field(default=None, max_length=10)
+    puzzle_date: PuzzleDate | None = None
     puzzle_type: str | None = Field(default=None, max_length=20)
     puzzle_name: str | None = Field(default=None, max_length=200)
     question: str | None = Field(default=None, max_length=50000)

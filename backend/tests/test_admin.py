@@ -322,6 +322,64 @@ class TestAdminGetPuzzle:
         assert resp.status_code == 404
 
 
+@pytest.mark.parametrize(
+    "invalid_date",
+    ["not-a-date", "2026-02-30", "2026-13-01", "0000-01-01", "", "2026-1-01"],
+)
+def test_admin_rejects_invalid_schedule_dates(client, db, invalid_date):
+    cookies = _admin_cookies(db)
+    existing = _make_puzzle(db)
+    created = client.post(
+        "/api/admin/puzzles",
+        json={
+            "puzzle_date": invalid_date,
+            "puzzle_type": "word",
+            "question": "Q",
+            "answer": "A",
+        },
+        cookies=cookies,
+    )
+    updated = client.put(
+        f"/api/admin/puzzles/{existing.id}",
+        json={"puzzle_date": invalid_date},
+        cookies=cookies,
+    )
+    assert created.status_code == updated.status_code == 422
+    assert db.query(Puzzle).count() == 1
+    db.refresh(existing)
+    assert existing.puzzle_date == "2024-01-01"
+
+
+def test_admin_normalizes_schedule_dates(client, db):
+    cookies = _admin_cookies(db)
+    response = client.post(
+        "/api/admin/puzzles",
+        json={
+            "puzzle_date": "20260228",
+            "puzzle_type": "word",
+            "question": "Q",
+            "answer": "A",
+        },
+        cookies=cookies,
+    )
+    assert response.status_code == 201
+    assert response.json()["puzzle_date"] == "2026-02-28"
+    puzzle_id = response.json()["id"]
+    updated = client.put(
+        f"/api/admin/puzzles/{puzzle_id}",
+        json={"puzzle_date": "20240229"},
+        cookies=cookies,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["puzzle_date"] == "2024-02-29"
+    omitted = client.put(
+        f"/api/admin/puzzles/{puzzle_id}",
+        json={"puzzle_name": "Renamed"},
+        cookies=cookies,
+    )
+    assert omitted.json()["puzzle_date"] == "2024-02-29"
+
+
 class TestAdminUpdatePuzzle:
     def test_updates_fields(self, client, db):
         puzzle = _make_puzzle(db)
