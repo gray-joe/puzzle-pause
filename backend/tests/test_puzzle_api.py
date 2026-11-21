@@ -78,6 +78,27 @@ def _make_connections_puzzle(db, puzzle_date=None, hint=None):
     return puzzle
 
 
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_today_hides_unpurchased_hint(client, db, signed_in):
+    puzzle = _make_puzzle(db)
+    cookies = {}
+    if signed_in:
+        _, token = _make_user(db)
+        cookies = {"session": token}
+    response = client.get("/api/puzzle/today", cookies=cookies)
+    assert response.json()["hint"] is None
+    assert response.json()["has_hint"] is True
+    assert puzzle.hint not in response.text
+    revealed = client.post(
+        "/api/puzzle/hint", json={"puzzle_id": puzzle.id}, cookies=cookies
+    )
+    assert revealed.json()["hint"] == puzzle.hint
+    if signed_in:
+        restored = client.get("/api/puzzle/today", cookies=cookies)
+        assert restored.json()["revealed_hint"] == puzzle.hint
+        assert restored.json()["attempt"]["hint_used"] == 1
+
+
 class TestConnections:
     def test_categories_stripped_from_question(self, client, db):
         _make_connections_puzzle(db)

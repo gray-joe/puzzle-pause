@@ -134,7 +134,7 @@ def list_archive(
             "puzzle_date": row[1],
             "puzzle_type": row[2],
             "puzzle_name": row[3],
-            "hint": row[4],
+            "hint": None,
             "has_hint": bool(row[4]),
             "puzzle_number": row[5],
             "solved": bool(row[6]) if row[6] is not None else None,

@@ -56,6 +56,29 @@ def _make_connections_puzzle(db, days_ago=1):
     return puzzle
 
 
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_archive_hides_unpurchased_hint(client, db, signed_in):
+    puzzle = _make_puzzle(db)
+    cookies = {}
+    if signed_in:
+        _, token = _make_user(db)
+        cookies = {"session": token}
+    for endpoint in ("/api/archive", f"/api/archive/{puzzle.id}"):
+        response = client.get(endpoint, cookies=cookies)
+        data = (
+            response.json()[0] if isinstance(response.json(), list) else response.json()
+        )
+        assert data["hint"] is None
+        assert data["has_hint"] is True
+        assert puzzle.hint not in response.text
+    revealed = client.post(f"/api/archive/{puzzle.id}/hint", cookies=cookies)
+    assert revealed.json()["hint"] == puzzle.hint
+    if signed_in:
+        restored = client.get(f"/api/archive/{puzzle.id}", cookies=cookies)
+        assert restored.json()["revealed_hint"] == puzzle.hint
+        assert restored.json()["attempt"]["hint_used"] == 1
+
+
 class TestArchiveList:
     def test_lists_past_puzzles(self, client, db):
         _make_puzzle(db, days_ago=1)

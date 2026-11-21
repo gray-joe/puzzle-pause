@@ -47,7 +47,7 @@ def _puzzle_to_response(puzzle: Puzzle, include_answer: bool = False) -> dict:
             if not include_answer
             else puzzle.question
         ),
-        "hint": puzzle.hint if puzzle.hint else None,
+        "hint": puzzle.hint if include_answer else None,
         "has_hint": bool(items),
         "total_hints": len(items),
     }
