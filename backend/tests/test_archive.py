@@ -305,6 +305,29 @@ class TestRandomUncompletedArchivePuzzle:
         assert resp.json() == {"puzzle_id": None}
 
 
+@pytest.mark.parametrize("puzzle_type", ["word", "math", "choice", "ladder"])
+def test_archive_timer_starts_on_first_open(client, db, puzzle_type):
+    puzzle = _make_puzzle(db)
+    puzzle.puzzle_type = puzzle_type
+    db.commit()
+    _, token = _make_user(db)
+    cookies = {"session": token}
+    first = client.get(f"/api/archive/{puzzle.id}", cookies=cookies)
+    assert first.status_code == 200
+    assert first.json()["attempt"]["opened_at"] is not None
+    attempt = db.query(Attempt).one()
+    attempt.opened_at = datetime.now(timezone.utc) - timedelta(minutes=45)
+    db.commit()
+    second = client.get(f"/api/archive/{puzzle.id}", cookies=cookies)
+    assert second.json()["attempt"]["opened_at"] == attempt.opened_at.isoformat()
+    solved = client.post(
+        f"/api/archive/{puzzle.id}/attempt",
+        json={"puzzle_id": puzzle.id, "guess": puzzle.answer},
+        cookies=cookies,
+    )
+    assert solved.json()["score"] == 40
+
+
 class TestArchiveGet:
     def test_returns_puzzle(self, client, db):
         puzzle = _make_puzzle(db, days_ago=1)

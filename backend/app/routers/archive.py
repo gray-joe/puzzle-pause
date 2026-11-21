@@ -216,7 +216,7 @@ def get_archive_puzzle(
             )
             .first()
         )
-        if not attempt and puzzle.puzzle_type in ("sudoku", "crossword", "codeword"):
+        if not attempt:
             attempt = _ensure_attempt(user.id, puzzle.id, db)
         if attempt:
             data["solved"] = bool(attempt.solved)
