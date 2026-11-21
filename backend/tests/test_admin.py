@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 import pytest
@@ -41,6 +42,34 @@ def _make_puzzle(db, puzzle_date="2024-01-01"):
     db.commit()
     db.refresh(puzzle)
     return puzzle
+
+
+@pytest.mark.parametrize("size", [14_500, 50_000, 50_001])
+def test_canvas_request_size_matches_scene_limit(client, db, size):
+    cookies = _admin_cookies(db)
+    scene = {"prompt": "", "shapes": [{"type": "path", "points": [[100, 100]] * 1200}]}
+    scene["prompt"] = "x" * (size - len(json.dumps(scene)))
+    question = json.dumps(scene)
+    assert len(question) == size
+    data = {
+        "puzzle_date": "2026-01-01",
+        "puzzle_type": "canvas",
+        "question": question,
+        "answer": "drawing",
+    }
+    created = client.post("/api/admin/puzzles", json=data, cookies=cookies)
+    assert created.status_code == (201 if size <= 50_000 else 422)
+    existing = _make_puzzle(db)
+    data.pop("puzzle_date")
+    updated = client.put(
+        f"/api/admin/puzzles/{existing.id}", json=data, cookies=cookies
+    )
+    if size <= 50_000:
+        assert created.json()["question"] == question
+        assert updated.status_code == 200
+        assert updated.json()["question"] == question
+    else:
+        assert updated.status_code == 422
 
 
 class TestCodewordWordCheck:
