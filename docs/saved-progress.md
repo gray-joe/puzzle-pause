@@ -20,6 +20,7 @@ Puzzle-specific **How to play** expands beside the board without navigation. Sel
 - Solving or giving up removes the local draft and clears server draft entries. The server retains a version tombstone to reject stale tabs.
 - Saves are keyed by puzzle ID, so a daily puzzle can be continued from its archive page after the date changes. Existing archive scoring rules apply.
 - Guest and account local saves are deliberately separate; one account never inherits another account’s entries on a shared device. Guest drafts are not automatically imported when signing in. Players wanting cross-device progress should log in before starting.
+- Sudoku drafts may contain duplicate digits while a player is working. Live row/column/box conflicts are recomputed from restored entries and givens, not persisted as error flags or used to reject a save. They do not reveal correct digits or change scoring metadata.
 - Admin previews do not read or write progress.
 
 Browser storage is not permanent: clearing site data removes local drafts, private browsing can discard them, and blocked/full storage can prevent local saves. Account sync protects signed-in players once a server save succeeds. Closing a page before a pending account save finishes is protected by local storage, but those final edits might not yet be available on another device.

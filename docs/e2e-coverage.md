@@ -39,7 +39,7 @@ All 24 player-facing puzzle types have dedicated archive specs. Seed archive IDs
 | canvas        | `canvas.spec.ts`       | 36         | render scene, wrong answer, hint, solve, alternative answer |
 | number-square | `number-square.spec.ts`| 35         | render, givens, arrow keys, wrong guess, hint, solve |
 | word-square   | `word-square.spec.ts`  | 34         | render, mirrored letters, invalid-word guess, hint, solve, alternative solution |
-| sudoku        | `sudoku.spec.ts`       | 32         | render, read-only givens, typing/arrows, submitted error cells and edit cleanup, hint, solve |
+| sudoku        | `sudoku.spec.ts`, `sudoku-conflicts.spec.ts` | 32 | render, read-only givens, typing/arrows, submitted feedback, guest/account live duplicate descriptions and correction/deletion, draft restore without attempt requests or penalties, hint, solve |
 
 Specialized builder save/reload flows are independent tests in `admin.spec.ts`, so one builder failure does not prevent the remaining builders from running.
 
@@ -71,6 +71,17 @@ PYTHON="$(pwd)/backend/.venv/bin/python" make web-test ARGS='e2e/specs/puzzle-pr
 ```
 
 As with the full suite, startup seeding recreates only `data/e2e.db` before running. Autosave browser coverage currently exercises archive pages; it does not change the shared daily puzzle to simulate a daily-to-archive date rollover.
+
+## Live Sudoku conflicts
+
+`sudoku-conflicts.spec.ts` covers guest/account typing, accessible duplicate descriptions
+on editable cells and givens, arrow navigation, deletion/correction, reload restoration,
+unchanged penalty metadata and no automatic attempt requests. Unit/component tests in
+both clients cover row-only, column-only and box-only conflicts, overlapping groups,
+non-conflicting wrong digits, restored guest/account drafts, and separation from submitted
+errors. Complete conflicting boards remain submittable. Mobile tests also check changed
+announcements and accessible keyboard hints; physical VoiceOver/TalkBack and native
+keyboard behavior still need a device smoke test.
 
 ## Compact wordsearch
 

@@ -40,9 +40,11 @@ const cases = [
         type: 'sudoku',
         Component: SudokuPuzzle,
         question: { prompt: '', grid: '0'.repeat(81) },
-        entries: Array(81).fill('1'),
-        guess: '1'.repeat(81),
-        key: '2',
+        entries: [
+            ...'634915872915872634872634915349158726158726349726349158491587263587263491263491587',
+        ],
+        guess: '634915872915872634872634915349158726158726349726349158491587263587263491263491587',
+        key: 'Backspace',
     },
 ];
 

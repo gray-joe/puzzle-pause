@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { AttemptResult, Puzzle, ProgressEntries } from '@/lib/api';
+import { sudokuConflicts } from '@/lib/sudoku';
 import { parseQuestion } from './parseQuestion';
 import { cellStyle, gridStyle, LetterGrid, lastChar } from './grid';
 
@@ -51,6 +52,9 @@ export default function SudokuPuzzle({
     const [feedback, setFeedback] = useState<{ guess: string; cells: number[] } | null>(null);
     const guess = digits.join('');
     const errors = feedback?.guess === guess ? feedback.cells : [];
+    const conflicts = sudokuConflicts(digits);
+    const conflictCount = conflicts.filter(Boolean).length;
+    const descriptionId = useId();
 
     if (!data || !/^[0-9]{81}$/.test(grid)) {
         return (
@@ -124,7 +128,15 @@ export default function SudokuPuzzle({
                             disabled={disabled}
                             readOnly={ch !== '0'}
                             aria-label={`Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}`}
-                            aria-invalid={errors.includes(i)}
+                            aria-invalid={!!conflicts[i] || errors.includes(i)}
+                            aria-describedby={
+                                [
+                                    conflicts[i] ? `${descriptionId}-conflict-${i}` : '',
+                                    errors.includes(i) ? `${descriptionId}-submitted` : '',
+                                ]
+                                    .filter(Boolean)
+                                    .join(' ') || undefined
+                            }
                             data-testid={`sudoku-cell-${i}`}
                             inputMode="numeric"
                             autoComplete="off"
@@ -132,15 +144,16 @@ export default function SudokuPuzzle({
                                 width: '100%',
                                 minWidth: 0,
                                 height: '100%',
-                                background: errors.includes(i)
-                                    ? 'rgba(220,53,69,0.25)'
-                                    : activeCell === i
-                                      ? 'rgba(78,204,163,0.3)'
-                                      : activeCell !== null &&
-                                          (Math.floor(i / 9) === Math.floor(activeCell / 9) ||
-                                              i % 9 === activeCell % 9)
-                                        ? 'rgba(78,204,163,0.12)'
-                                        : 'transparent',
+                                background:
+                                    conflicts[i] || errors.includes(i)
+                                        ? 'rgba(220,53,69,0.25)'
+                                        : activeCell === i
+                                          ? 'rgba(78,204,163,0.3)'
+                                          : activeCell !== null &&
+                                              (Math.floor(i / 9) === Math.floor(activeCell / 9) ||
+                                                  i % 9 === activeCell % 9)
+                                            ? 'rgba(78,204,163,0.12)'
+                                            : 'transparent',
                                 boxShadow:
                                     activeCell === i ? 'inset 0 0 0 2px var(--teal)' : undefined,
                                 border: 'none',
@@ -152,11 +165,25 @@ export default function SudokuPuzzle({
                                 color: ch !== '0' ? 'inherit' : 'var(--teal)',
                             }}
                         />
+                        {conflicts[i] && (
+                            <span id={`${descriptionId}-conflict-${i}`} hidden>
+                                {conflicts[i]}
+                            </span>
+                        )}
                     </div>
                 ))}
             </div>
 
-            {errors.length > 0 && <p role="status">Highlighted squares need another look.</p>}
+            <p role="status" data-testid="sudoku-conflicts">
+                {conflictCount
+                    ? `${conflictCount} cells have duplicate digits. ${(activeCell === null ? '' : conflicts[activeCell]) || 'Check the affected rows, columns or boxes.'}`
+                    : 'No duplicate digits.'}
+            </p>
+            {errors.length > 0 && (
+                <p id={`${descriptionId}-submitted`} role="status">
+                    Submitted errors: highlighted squares need another look.
+                </p>
+            )}
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button

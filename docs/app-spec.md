@@ -108,7 +108,18 @@ All v1 features are carried forward. Changes and additions are noted.
 
 Crossword, Codeword and Sudoku distinguish the selected square with a stronger tint and outline. Crossword also tints the selected entry, Codeword tints other cells sharing its code, and Sudoku tints the selected row and column. Codeword lists unused A–Z letters, updating after assignments/erasures and counting starter letters as used.
 
-Failed daily/archive submissions, for guests and accounts, include `error_cells`: zero-based row-major indices. Crossword and Sudoku identify incorrect cells. Codeword identifies inconsistent code/letter assignments, changed givens, and every cell in rejected dictionary words; it never compares against the reference solution. Error highlights and accessible error indications appear only after submitting and clear when the grid changes. Normal wrong-guess penalties apply. Feedback contains no replacement letters, is not persisted in drafts, and is absent from puzzle-detail responses. Terminal and unrelated-type attempt responses return `[]`.
+Sudoku additionally checks the visible board for duplicate digits while typing, deleting,
+pasting or restoring drafts. Every cell participating in a repeated digit in a row,
+column or 3×3 box is flagged, including givens, with descriptions identifying the digit
+and affected unit. Web exposes `aria-invalid` and associated descriptions; mobile exposes
+conflict text on cells and the keyboard input, with changed-summary announcements. These
+are visible rule conflicts, not an identification of the wrong cell: no solution digit
+is read or revealed, and a non-conflicting wrong digit remains unflagged until submission.
+Duplicates remain editable/saveable, and complete boards can still be submitted. Local
+warnings make no attempt/hint request and add no scoring penalty. Correcting/deleting a
+digit immediately recomputes all affected conflicts. No API or storage format change.
+
+Failed daily/archive submissions, for guests and accounts, include `error_cells`: zero-based row-major indices. Crossword and Sudoku identify incorrect cells. Codeword identifies inconsistent code/letter assignments, changed givens, and every cell in rejected dictionary words; it never compares against the reference solution. These server-error highlights and accessible indications appear only after submitting and clear when the grid changes; Sudoku's live duplicate warnings are independent and recomputed from current entries. Normal wrong-guess penalties apply. Feedback contains no replacement letters, is not persisted in drafts, and is absent from puzzle-detail responses. Terminal and unrelated-type attempt responses return `[]`.
 
 This is an additive response field; older clients can ignore it and newer clients tolerate omission from older backends. Release the backend first to enable feedback. No storage/schema migration is required.
 
