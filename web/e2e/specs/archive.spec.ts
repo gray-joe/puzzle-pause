@@ -12,8 +12,17 @@ test('Users can only see previous puzzles in the archive', async ({ page }) => {
     await loginAs(page, 'alice@example.com');
     await archive.goto();
 
-    await archive.expectPuzzleCount(33);
-    await expect(page.getByText('Quick Maths')).not.toBeVisible();
+    const response = await page.request.get('/api/puzzle/today');
+    expect(response.ok()).toBe(true);
+    const today = await response.json();
+    await expect(archive.puzzleRows.first()).toBeVisible();
+    await expect(archive.row(today.id)).toHaveCount(0);
+    const dates = await archive.puzzleRows
+        .locator('time')
+        .evaluateAll((elements) =>
+            elements.map((element) => element.getAttribute('datetime') ?? '')
+        );
+    expect(dates.every((date) => date && date < today.puzzle_date)).toBe(true);
     await expect(page.getByText('Future Puzzle')).not.toBeVisible();
 });
 
@@ -49,8 +58,9 @@ test('Users can solve a previously unsolved puzzle for archive points', async ({
 
     await result.mockClipboard();
     const shareText = await result.shareAndGetText();
+    const puzzleData = await (await page.request.get('/api/archive/10')).json();
     expect(shareText).toContain('I scored 90');
-    expect(shareText).toContain('Puzzle Pause #30');
+    expect(shareText).toContain('Puzzle Pause #' + puzzleData.puzzle_number);
     expect(shareText).toContain('puzzlepause.app/archive/10');
 });
 

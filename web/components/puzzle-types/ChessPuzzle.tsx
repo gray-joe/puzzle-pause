@@ -6,6 +6,9 @@ import { Puzzle } from '@/lib/api';
 import { parseChessQuestion } from '@/lib/chessHelpers';
 import ChessBoardView, { ChessTurnBanner } from './ChessBoardView';
 
+const PROMOTIONS = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' } as const;
+type Promotion = keyof typeof PROMOTIONS;
+
 interface Props {
     puzzle: Puzzle;
     solved: boolean;
@@ -19,11 +22,13 @@ export default function ChessPuzzle({ puzzle, solved, onSubmit, loading }: Props
     const [positionFen, setPositionFen] = useState(puzzleFen);
     const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
     const [selectedMove, setSelectedMove] = useState('');
+    const [promotionTarget, setPromotionTarget] = useState<Square | null>(null);
 
     useEffect(() => {
         setPositionFen(puzzleFen);
         setSelectedSquare(null);
         setSelectedMove('');
+        setPromotionTarget(null);
     }, [puzzleFen]);
 
     const squareStyles = useMemo(() => {
@@ -69,7 +74,7 @@ export default function ChessPuzzle({ puzzle, solved, onSubmit, loading }: Props
     }
 
     function handleSquareClick({ square }: { piece: unknown; square: string }) {
-        if (loading || solved || !data) return;
+        if (loading || solved || !data || promotionTarget) return;
 
         const clickedSquare = square as Square;
         let board: Chess;
@@ -93,24 +98,27 @@ export default function ChessPuzzle({ puzzle, solved, onSubmit, loading }: Props
 
         if (!selectedSquare || selectedMove) return;
 
-        try {
-            const move = board.move({
-                from: selectedSquare,
-                to: clickedSquare,
-                promotion: 'q',
-            });
-            setSelectedMove(`${move.from}${move.to}${move.promotion ?? ''}`);
-            setPositionFen(board.fen());
-            setSelectedSquare(null);
-        } catch {
-            // Keep the selected piece active so the player can choose another destination.
-        }
+        const candidates = board.moves({ square: selectedSquare, verbose: true });
+        const move = candidates.find((candidate) => candidate.to === clickedSquare);
+        if (!move) return;
+        if (move.promotion) setPromotionTarget(clickedSquare);
+        else previewMove(selectedSquare, clickedSquare);
+    }
+
+    function previewMove(from: Square, to: Square, promotion?: Promotion) {
+        const board = new Chess(puzzleFen);
+        const move = board.move({ from, to, promotion });
+        setSelectedMove(move.from + move.to + (move.promotion ?? ''));
+        setPositionFen(board.fen());
+        setSelectedSquare(null);
+        setPromotionTarget(null);
     }
 
     function resetMove() {
         setPositionFen(puzzleFen);
         setSelectedSquare(null);
         setSelectedMove('');
+        setPromotionTarget(null);
     }
 
     function handleSubmit(e: React.FormEvent) {
@@ -122,12 +130,13 @@ export default function ChessPuzzle({ puzzle, solved, onSubmit, loading }: Props
 
     return (
         <>
-            <div className="puzzle-box" data-testid="puzzle-question">
+            <div className="sage-panel sage-chess" data-testid="puzzle-question">
                 <ChessTurnBanner fen={data.fen} />
                 <ChessBoardView
                     fen={positionFen}
                     onSquareClick={handleSquareClick}
                     squareStyles={squareStyles}
+                    boardWidth={440}
                 />
                 {!solved && (
                     <div
@@ -138,32 +147,49 @@ export default function ChessPuzzle({ puzzle, solved, onSubmit, loading }: Props
                     >
                         {selectedMove
                             ? `Selected move: ${selectedMove}`
-                            : selectedSquare
-                              ? `Selected ${selectedSquare}. Choose a destination.`
-                              : 'Select a piece, then choose its destination.'}
+                            : promotionTarget
+                              ? 'Choose a promotion piece.'
+                              : selectedSquare
+                                ? `Selected ${selectedSquare}. Choose a destination.`
+                                : 'Select a piece, then choose its destination.'}
                     </div>
                 )}
             </div>
+            {promotionTarget && selectedSquare && (
+                <div className="sage-actions" role="group" aria-label="Promote pawn">
+                    {(Object.keys(PROMOTIONS) as Promotion[]).map((piece) => (
+                        <button
+                            className="sage-secondary"
+                            type="button"
+                            key={piece}
+                            onClick={() => previewMove(selectedSquare, promotionTarget, piece)}
+                        >
+                            {PROMOTIONS[piece]}
+                        </button>
+                    ))}
+                    <button className="sage-quiet" type="button" onClick={resetMove}>
+                        Cancel
+                    </button>
+                </div>
+            )}
             {!solved && (
-                <form onSubmit={handleSubmit}>
+                <form className="sage-actions" onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary"
                         disabled={loading || !selectedMove}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
+                        {loading ? 'Checking...' : 'Check move'}
                     </button>
                     {selectedMove && (
                         <button
                             type="button"
-                            className="action-btn"
+                            className="sage-secondary"
                             onClick={resetMove}
                             disabled={loading}
                             data-testid="reset-move-btn"
                         >
-                            <span className="gt">&gt;</span>
                             Reset move
                         </button>
                     )}

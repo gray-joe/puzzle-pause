@@ -11,6 +11,23 @@
     --muted: #808080;
     --muted-dark: #606060;
     --border: #3a3a3a;
+    --text-bright: #fff;
+    --subtle-fill: rgba(255, 255, 255, 0.03);
+    color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+    --bg: #eeefe8;
+    --text: #1c2b26;
+    --teal: #175842;
+    --orange: #79501b;
+    --error: #a23c30;
+    --muted: #4d6056;
+    --muted-dark: #4d6056;
+    --border: #c6d2c7;
+    --text-bright: #1c2b26;
+    --subtle-fill: #e3e9df;
+    color-scheme: light;
 }
 
 * {
@@ -39,7 +56,7 @@ a {
     text-decoration: none;
 }
 a:hover {
-    color: #ffffff;
+    color: var(--text-bright);
 }
 
 .gt {
@@ -71,7 +88,7 @@ a .gt {
     text-decoration: none;
 }
 .nav a:hover {
-    color: #ffffff;
+    color: var(--text-bright);
 }
 .nav a.active {
     color: var(--teal);
@@ -241,14 +258,45 @@ a .gt {
 /* Word ladder v2 grid */
 .ladder-grid-row {
     align-items: center;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
     gap: 8px;
-    justify-content: center;
     width: 100%;
+}
+.ladder-grid,
+.ladder-fixed {
+    grid-column: 2;
+    justify-self: center;
 }
 .ladder-grid {
     position: relative;
     display: inline-flex;
+}
+.ladder-grid-actions {
+    grid-column: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.ladder-grid-actions .action-btn {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 0.85em;
+}
+@media (max-width: 480px) {
+    .ladder-grid-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ladder-grid,
+    .ladder-fixed,
+    .ladder-grid-actions {
+        grid-column: 1;
+    }
+    .ladder-grid-actions {
+        justify-content: center;
+    }
 }
 .ladder-grid-boxes {
     display: flex;
@@ -269,7 +317,7 @@ a .gt {
     width: 2.4em;
 }
 .ladder-grid-box--fixed {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--subtle-fill);
     color: var(--muted);
 }
 .ladder-grid-input {
@@ -296,6 +344,9 @@ a .gt {
 .ladder-grid-boxes .ladder-grid-box--amber {
     border-color: var(--orange);
     color: var(--orange);
+}
+.ladder-grid-boxes.ladder-grid-boxes--invalid .ladder-grid-box {
+    border-color: var(--error);
 }
 .ladder-grid-row-wrap {
     display: flex;
@@ -372,7 +423,7 @@ td .gt {
     color: var(--text);
 }
 .list-row a:hover {
-    color: #ffffff;
+    color: var(--text-bright);
 }
 
 .archive-filters {
@@ -420,7 +471,7 @@ td .gt {
     color: var(--teal);
 }
 .privacy-content a:not(.action-btn):hover {
-    color: #ffffff;
+    color: var(--text-bright);
 }
 .privacy-content ul {
     margin: 0 0 14px;
@@ -433,7 +484,7 @@ td .gt {
     color: var(--orange);
 }
 .puzzle-prompt {
-    color: #ffffff;
+    color: var(--text-bright);
     font-size: 1.1em;
     margin-bottom: 15px;
 }

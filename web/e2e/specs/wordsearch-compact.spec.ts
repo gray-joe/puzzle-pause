@@ -2,6 +2,17 @@ import { test, expect } from '@playwright/test';
 import { loginAs } from '../helpers/db';
 
 const words = ['CAT', 'DOG', 'HEN', 'COW', 'PIG', 'FOX', 'OWL', 'ANT'];
+test('adds a word by tapping its first and last letters', async ({ page }) => {
+    await page.goto('/archive/18');
+    await page.getByRole('button', { name: 'Row 3 column 1: E' }).click();
+    await expect(
+        page.getByRole('status').filter({ hasText: 'Now tap the last letter.' })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Row 3 column 5: H' }).click();
+    await expect(page.getByRole('textbox', { name: 'Found word 1' })).toHaveValue('EARTH');
+    await expect(page.getByTestId('submit-btn')).toBeEnabled();
+});
+
 for (const account of [false, true]) {
     test(`eight-word ${account ? 'account' : 'guest'} puzzle stays compact and retains wrong/failed guesses`, async ({
         page,
@@ -77,6 +88,7 @@ test('give-up reveals word locations and authenticated reload keeps the solution
     await loginAs(page, 'wordsearch-giveup@example.com');
     await page.goto('/archive/37');
     await page.getByTestId('give-up-btn').click();
+    await page.getByTestId('confirm-give-up-btn').click();
     await expect(page.getByTestId('result-score')).toHaveText('Gave up');
     await expect(page.getByRole('table', { name: 'Wordsearch grid' })).toBeVisible();
     await page.reload();

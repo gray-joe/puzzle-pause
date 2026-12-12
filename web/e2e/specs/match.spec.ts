@@ -9,7 +9,7 @@ function rightBtn(page: any, name: string) {
     return page.getByRole('button', { name, exact: true });
 }
 
-test('guest matches survive inline help, reload and navigation with keyboard answer access', async ({
+test('guest matches survive reload and navigation until a keyboard reset clears the saved board', async ({
     page,
 }) => {
     await page.goto('/archive/7');
@@ -36,6 +36,27 @@ test('guest matches survive inline help, reload and navigation with keyboard ans
     await expect(page).toHaveURL(/\/archive$/);
     await page.goBack();
     await expect(france).toContainText('→ Paris');
+    expect(
+        await page.evaluate(
+            () => JSON.parse(localStorage.getItem('puzzle-progress:v1:guest:7')!).metadata.opened_at
+        )
+    ).toBe(openedAt);
+
+    const puzzle = new PuzzlePage(page);
+    await puzzle.revealHint();
+    await expect(puzzle.hint).toContainText('largest city');
+    await page.getByRole('button', { name: /Japan/ }).click();
+    const reset = page.getByRole('button', { name: 'Reset board' });
+    await reset.press('Enter');
+    await expect(france).toBeFocused();
+    await expect(page.getByTestId('match-progress')).toHaveText('0 of 4 matched');
+    await expect(rightBtn(page, 'Paris')).toBeDisabled();
+    await expect(reset).toBeDisabled();
+    await expect(puzzle.hint).toContainText('largest city');
+
+    await page.reload();
+    await expect(page.getByTestId('match-progress')).toHaveText('0 of 4 matched');
+    await expect(puzzle.hint).toContainText('largest city');
     expect(
         await page.evaluate(
             () => JSON.parse(localStorage.getItem('puzzle-progress:v1:guest:7')!).metadata.opened_at

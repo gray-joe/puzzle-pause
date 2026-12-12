@@ -23,13 +23,17 @@ export default function LeagueTabs({
     leaderboardWeekly,
     leaderboardAlltime,
     tags,
+    userId,
+    initialPeriod = 'daily',
 }: {
     leaderboardToday: LeaderboardEntry[];
     leaderboardWeekly: LeaderboardEntry[];
     leaderboardAlltime: LeaderboardEntry[];
     tags: LeagueTags;
+    userId: number;
+    initialPeriod?: Tab;
 }) {
-    const [active, setActive] = useState<Tab>('daily');
+    const [active, setActive] = useState<Tab>(initialPeriod);
 
     const boards: Record<Tab, LeaderboardEntry[]> = {
         daily: leaderboardToday,
@@ -49,22 +53,15 @@ export default function LeagueTabs({
     }
 
     return (
-        <div data-testid="leaderboard-active">
-            <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+        <div data-testid="leaderboard-active" className="sage-section">
+            <div className="sage-segments" role="group" aria-label="Leaderboard period">
                 {TABS.map((tab) => (
                     <button
                         key={tab.key}
                         data-testid={`leaderboard-tab-${tab.key}`}
+                        type="button"
+                        aria-pressed={active === tab.key}
                         onClick={() => setActive(tab.key)}
-                        style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: active === tab.key ? 'var(--teal)' : 'var(--muted)',
-                            fontFamily: 'inherit',
-                            fontSize: '1em',
-                            padding: 0,
-                        }}
                     >
                         {tab.label}
                     </button>
@@ -72,41 +69,37 @@ export default function LeagueTabs({
             </div>
 
             {entries.length === 0 ? (
-                <div className="muted">No scores yet.</div>
+                <p className="sage-caption">No scores yet.</p>
             ) : (
-                <table>
+                <table className="sage-leaderboard" aria-label="League leaderboard">
                     <thead>
                         <tr>
-                            <th>Pos</th>
-                            <th>Name</th>
-                            <th style={{ textAlign: 'right' }}>Pts</th>
+                            <th scope="col">Rank</th>
+                            <th scope="col">Player</th>
+                            <th scope="col">Points</th>
                         </tr>
                     </thead>
                     <tbody>
                         {entries.map((e) => (
-                            <tr key={e.user_id}>
+                            <tr
+                                key={e.user_id}
+                                className={e.user_id === userId ? 'sage-rank-you' : undefined}
+                            >
                                 <td className="muted">{e.rank}</td>
                                 <td>
                                     {e.display_name}
+                                    {e.user_id === userId && ' (you)'}
                                     {userTags[e.user_id] && (
                                         <div>
                                             {userTags[e.user_id].map((tag) => (
-                                                <div
-                                                    key={tag}
-                                                    style={{
-                                                        color: 'var(--muted)',
-                                                        fontSize: '0.85em',
-                                                    }}
-                                                >
+                                                <div key={tag} className="sage-caption">
                                                     {tag}
                                                 </div>
                                             ))}
                                         </div>
                                     )}
                                 </td>
-                                <td style={{ textAlign: 'right' }}>
-                                    {e.score < 0 ? '—' : e.score}
-                                </td>
+                                <td>{e.score < 0 ? '—' : e.score}</td>
                             </tr>
                         ))}
                     </tbody>

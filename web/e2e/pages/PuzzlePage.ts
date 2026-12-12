@@ -38,6 +38,7 @@ export class PuzzlePage {
 
     async giveUp() {
         await this.giveUpBtn.click();
+        await this.page.getByTestId('confirm-give-up-btn').click();
     }
 
     async expectQuestion(text: string) {

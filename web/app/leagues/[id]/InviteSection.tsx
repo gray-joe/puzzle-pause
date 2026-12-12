@@ -1,28 +1,48 @@
 'use client';
 
-export default function InviteSection({ inviteCode }: { inviteCode: string }) {
-    const inviteUrl = `https://puzzlepause.app/leagues/join?code=${inviteCode}`;
+import { useState } from 'react';
 
-    function handleCopy() {
-        navigator.clipboard.writeText(inviteUrl);
-    }
-
-    return (
-        <div style={{ marginTop: 24 }}>
-            <div>
+export default function InviteSection({
+    inviteCode,
+    collapsed,
+}: {
+    inviteCode: string;
+    collapsed?: boolean;
+}) {
+    const [copied, setCopied] = useState(false);
+    const inviteUrl = 'https://puzzlepause.app/leagues/join?code=' + encodeURIComponent(inviteCode);
+    const content = (
+        <div className="sage-invite">
+            <p>
                 Invite code: <strong data-testid="league-invite-code">{inviteCode}</strong>
-            </div>
-            <div className="muted" style={{ marginTop: 4 }}>
+            </p>
+            <a href={inviteUrl} className="sage-caption">
                 {inviteUrl}
-            </div>
+            </a>
             <button
-                className="action-btn"
+                type="button"
+                className="sage-secondary"
                 data-testid="copy-link-btn"
-                onClick={handleCopy}
-                style={{ marginTop: 8 }}
+                onClick={async () => {
+                    try {
+                        await navigator.clipboard.writeText(inviteUrl);
+                        setCopied(true);
+                    } catch {
+                        setCopied(false);
+                    }
+                }}
             >
-                Copy link
+                {copied ? 'Copied' : 'Copy link'}
             </button>
         </div>
+    );
+
+    return collapsed ? (
+        <details className="sage-disclosure">
+            <summary>Invite code</summary>
+            {content}
+        </details>
+    ) : (
+        content
     );
 }

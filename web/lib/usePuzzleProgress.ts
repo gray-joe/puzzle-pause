@@ -18,8 +18,25 @@ type Draft = {
     dirty: boolean;
 };
 
+const deviceOnlyTypes = ['match', 'word-ladder-v2'];
+const syncedTypes = ['sudoku', 'crossword', 'codeword'];
+
+function draftKey(puzzleId: number, userId?: number | null) {
+    return `puzzle-progress:v1:${userId ?? 'guest'}:${puzzleId}`;
+}
+
 // Validate local data too: browser storage is neither trusted nor permanent.
 export function validEntries(puzzle: Puzzle, entries: unknown): entries is ProgressEntries {
+    if (puzzle.puzzle_type === 'word-ladder-v2') {
+        const length = puzzle.question.split(',')[0].trim().length;
+        return (
+            Array.isArray(entries) &&
+            entries.length > 0 &&
+            entries.every(
+                (word) => typeof word === 'string' && word.length <= length && /^[a-z]*$/.test(word)
+            )
+        );
+    }
     try {
         const data = JSON.parse(puzzle.question);
         if (puzzle.puzzle_type === 'match') {
@@ -76,6 +93,48 @@ export function validEntries(puzzle: Puzzle, entries: unknown): entries is Progr
     }
 }
 
+function readDraft(puzzle: Puzzle, key: string): Draft | null {
+    try {
+        const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+        if (
+            saved?.schema === 1 &&
+            saved.question === puzzle.question &&
+            (saved.entries === null || validEntries(puzzle, saved.entries)) &&
+            saved.metadata &&
+            Number.isFinite(Date.parse(saved.metadata.opened_at)) &&
+            Number.isInteger(saved.metadata.incorrect_guesses) &&
+            saved.metadata.incorrect_guesses >= 0 &&
+            Number.isInteger(saved.metadata.hint_used) &&
+            saved.metadata.hint_used >= 0 &&
+            (saved.metadata.hint === null || typeof saved.metadata.hint === 'string') &&
+            typeof saved.dirty === 'boolean' &&
+            (saved.serverVersion === null ||
+                (Number.isInteger(saved.serverVersion) && saved.serverVersion >= 0))
+        )
+            return saved;
+    } catch {
+        // Corrupt or blocked storage must not prevent playing.
+    }
+    return null;
+}
+
+export function hasLocalPuzzleDraft(puzzle: Puzzle, userId: number | null) {
+    if (![...syncedTypes, ...deviceOnlyTypes].includes(puzzle.puzzle_type)) return false;
+    const draft = readDraft(puzzle, draftKey(puzzle.id, userId));
+    if (!draft?.entries) return false;
+    const entries = draft.entries;
+    if (draft.metadata.hint_used || draft.metadata.incorrect_guesses) return true;
+    if (puzzle.puzzle_type === 'sudoku' && Array.isArray(entries)) {
+        const grid = JSON.parse(puzzle.question).grid as string;
+        return entries.some((value, index) => value && grid[index] === '0');
+    }
+    if (puzzle.puzzle_type === 'codeword') {
+        const givens = JSON.parse(puzzle.question).givens ?? {};
+        return Object.keys(entries).some((code) => !(code in givens));
+    }
+    return Object.values(entries).some(Boolean);
+}
+
 export function usePuzzleProgress({
     puzzle,
     userId,
@@ -91,11 +150,9 @@ export function usePuzzleProgress({
     onRestore: (metadata: ProgressMetadata) => void;
 }) {
     const enabled =
-        userId !== undefined &&
-        ['sudoku', 'crossword', 'codeword', 'match'].includes(puzzle.puzzle_type);
-    // Match drafts are device-only; the account progress API supports grids only.
-    const accountSync = userId != null && puzzle.puzzle_type !== 'match';
-    const key = `puzzle-progress:v1:${userId ?? 'guest'}:${puzzle.id}`;
+        userId !== undefined && [...syncedTypes, ...deviceOnlyTypes].includes(puzzle.puzzle_type);
+    const accountSync = userId != null && syncedTypes.includes(puzzle.puzzle_type);
+    const key = draftKey(puzzle.id, userId);
     const [ready, setReady] = useState(!enabled);
     const [initialEntries, setInitialEntries] = useState<ProgressEntries | null>(null);
     const [generation, setGeneration] = useState(0);
@@ -235,28 +292,7 @@ export function usePuzzleProgress({
         alive.current = true;
         let cancelled = false;
         async function load() {
-            let local: Draft | null = null;
-            try {
-                const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-                if (
-                    saved?.schema === 1 &&
-                    saved.question === puzzle.question &&
-                    (saved.entries === null || validEntries(puzzle, saved.entries)) &&
-                    saved.metadata &&
-                    Number.isFinite(Date.parse(saved.metadata.opened_at)) &&
-                    Number.isInteger(saved.metadata.incorrect_guesses) &&
-                    saved.metadata.incorrect_guesses >= 0 &&
-                    Number.isInteger(saved.metadata.hint_used) &&
-                    saved.metadata.hint_used >= 0 &&
-                    (saved.metadata.hint === null || typeof saved.metadata.hint === 'string') &&
-                    typeof saved.dirty === 'boolean' &&
-                    (saved.serverVersion === null ||
-                        (Number.isInteger(saved.serverVersion) && saved.serverVersion >= 0))
-                )
-                    local = saved;
-            } catch {
-                /* Corrupt or blocked storage must not prevent playing. */
-            }
+            const local = readDraft(puzzle, key);
             let selected = local ?? {
                 schema: 1 as const,
                 question: puzzle.question,

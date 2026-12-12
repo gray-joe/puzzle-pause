@@ -40,6 +40,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -54,6 +56,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -68,6 +72,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={HINT_TWO_CLUES}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -83,6 +89,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={HINT_TWO_CLUES}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={1}
             />
         );
@@ -98,6 +106,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={HINT_TWO_CLUES}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={2}
             />
         );
@@ -113,6 +123,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={HINT_TWO_CLUES}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={2}
             />
         );
@@ -129,6 +141,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -144,11 +158,13 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={onSubmit}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
         await userEvent.type(screen.getByTestId('answer-input'), '  Shakespeare  ');
-        await userEvent.click(screen.getByRole('button', { name: /Submit/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Check answer/ }));
         expect(onSubmit).toHaveBeenCalledWith('Shakespeare');
     });
 
@@ -160,12 +176,14 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
         const input = screen.getByTestId('answer-input');
         await userEvent.type(input, 'answer');
-        await userEvent.click(screen.getByRole('button', { name: /Submit/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Check answer/ }));
         expect(input).toHaveValue('');
     });
 
@@ -177,10 +195,12 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
-        expect(screen.getByRole('button', { name: /Submit/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check answer/ })).toBeDisabled();
     });
 
     it('hides form when solved', () => {
@@ -191,6 +211,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -206,6 +228,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );
@@ -220,6 +244,8 @@ describe('ClueRevealPuzzle', () => {
                 onSubmit={() => {}}
                 loading={false}
                 hint={null}
+                canRevealClue={false}
+                onHint={async () => false}
                 hintsRevealed={0}
             />
         );

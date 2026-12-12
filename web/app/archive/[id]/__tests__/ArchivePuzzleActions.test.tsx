@@ -3,6 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import ArchivePuzzleActions from '../ArchivePuzzleActions';
 import { Puzzle } from '@/lib/api';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 vi.mock('@/lib/api', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/api')>();
     return {
@@ -52,7 +54,7 @@ describe('ArchivePuzzleActions', () => {
                 isLoggedIn={false}
             />
         );
-        expect(screen.getByText('Group 1 (0)')).toBeInTheDocument();
+        expect(screen.getByText('0 / 2 groups')).toBeInTheDocument();
 
         expect(() =>
             rerender(
@@ -70,6 +72,6 @@ describe('ArchivePuzzleActions', () => {
             )
         ).not.toThrow();
 
-        expect(screen.getByText('Group 4 (0)')).toBeInTheDocument();
+        expect(screen.getByText('0 / 4 groups')).toBeInTheDocument();
     });
 });

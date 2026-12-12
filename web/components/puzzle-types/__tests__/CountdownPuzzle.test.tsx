@@ -223,7 +223,7 @@ describe('CountdownPuzzle expression building', () => {
         await userEvent.click(screen.getByTestId('operator-tile-0')); // +
         await userEvent.click(screen.getByTestId('bracket-tile-('));
 
-        await userEvent.click(screen.getByRole('button', { name: /Backspace/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Undo/ }));
         expect(screen.getByTestId('number-tile-0')).toBeDisabled(); // still used
         expect(screen.getByTestId('expression-display')).not.toHaveTextContent('(');
     });
@@ -322,9 +322,36 @@ describe('CountdownPuzzle expression building', () => {
         await userEvent.click(screen.getByTestId('number-tile-0')); // 75
         expect(screen.getByTestId('number-tile-0')).toBeDisabled();
 
-        await userEvent.click(screen.getByRole('button', { name: /Backspace/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Undo/ }));
         expect(screen.getByTestId('number-tile-0')).not.toBeDisabled();
         expect(screen.getByTestId('expression-display')).not.toHaveTextContent('75');
+    });
+
+    it('undo restores the last copy of a duplicate number tile', async () => {
+        render(
+            <CountdownPuzzle
+                puzzle={makePuzzle(
+                    JSON.stringify({
+                        prompt: 'Reach the target',
+                        target: 6,
+                        numbers: [3, 3],
+                        operators: ['+'],
+                    })
+                )}
+                solved={false}
+                onSubmit={vi.fn()}
+                onHint={async () => true}
+                loading={false}
+            />
+        );
+        const first = screen.getByTestId('number-tile-0');
+        const second = screen.getByTestId('number-tile-1');
+        await userEvent.click(first);
+        await userEvent.click(screen.getByTestId('operator-tile-0'));
+        await userEvent.click(second);
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(first).toBeDisabled();
+        expect(second).toBeEnabled();
     });
 
     it('clear resets everything', async () => {

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import SageHero from '@/components/ui/SageHero';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -8,12 +9,16 @@ import { api } from '@/lib/api';
 export default function AccountActions({
     displayName,
     email,
+    children,
 }: {
     displayName: string;
     email: string;
+    children: ReactNode;
 }) {
     const router = useRouter();
     const [name, setName] = useState(displayName);
+    const [editing, setEditing] = useState(false);
+    const editButton = useRef<HTMLButtonElement>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [saved, setSaved] = useState(false);
@@ -28,6 +33,8 @@ export default function AccountActions({
         try {
             await api.account.update(name.trim());
             setSaved(true);
+            setEditing(false);
+            editButton.current?.focus();
             router.refresh();
         } catch (err: any) {
             setError(err.message ?? 'Failed to save');
@@ -56,112 +63,146 @@ export default function AccountActions({
         }
     }
 
+    const profile = displayName || 'Puzzle player';
+    const initials =
+        displayName
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part.charAt(0))
+            .join('')
+            .toUpperCase() || 'PP';
+
     return (
-        <div>
-            <div className="muted" style={{ marginBottom: 8 }}>
-                Display Name
-            </div>
-            <form onSubmit={handleSave}>
-                <div className="action-btn">
-                    <span className="gt">&gt;</span>
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Display name..."
-                        maxLength={40}
-                        data-testid="display-name-input"
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            width: 'calc(100% - 30px)',
-                        }}
-                    />
-                </div>
-                <button
-                    type="submit"
-                    className="action-btn"
-                    disabled={loading}
-                    data-testid="save-name-btn"
-                >
-                    <span className="gt">&gt;</span>
-                    {loading ? 'Saving...' : 'Save'}
-                </button>
-            </form>
-            {saved && (
-                <div className="success" style={{ marginTop: 8 }} data-testid="save-success">
-                    Saved.
-                </div>
-            )}
-            {error && (
-                <div className="error" style={{ marginTop: 8 }} data-testid="save-error">
-                    {error}
-                </div>
-            )}
-
-            <div style={{ marginTop: 24 }}>
-                <div className="muted" style={{ marginBottom: 4 }}>
-                    Email
-                </div>
-                <div data-testid="account-email">{email}</div>
-            </div>
-
-            <button
-                className="action-btn"
-                onClick={handleLogout}
-                style={{ marginTop: 16 }}
-                data-testid="logout-btn"
-            >
-                <span className="gt">&gt;</span>Logout
-            </button>
-
-            {deleteConfirm ? (
-                <div style={{ marginTop: 16 }}>
-                    <div className="error" style={{ marginBottom: 8 }}>
-                        Are you sure? This will permanently delete your account, stats, and league
-                        memberships. This cannot be undone.
+        <>
+            <SageHero title="Account" testId="title">
+                <div className="sage-profile">
+                    <span className="sage-avatar" aria-hidden="true">
+                        {initials}
+                    </span>
+                    <div className="sage-profile-copy">
+                        <h2 data-testid="profile-display-name">{profile}</h2>
+                        <p data-testid="account-email">{email}</p>
                     </div>
                     <button
-                        className="action-btn"
-                        onClick={handleDeleteAccount}
-                        disabled={deleting}
-                        data-testid="confirm-delete-btn"
-                        style={{ marginRight: 8 }}
+                        type="button"
+                        className="sage-secondary"
+                        ref={editButton}
+                        aria-expanded={editing}
+                        aria-controls="edit-display-name"
+                        data-testid="edit-name-btn"
+                        onClick={() => {
+                            setEditing(!editing);
+                            setName(displayName);
+                            setSaved(false);
+                            setError('');
+                        }}
                     >
-                        <span className="gt">&gt;</span>
-                        {deleting ? 'Deleting...' : 'Yes, delete my account'}
-                    </button>
-                    <button
-                        className="action-btn secondary"
-                        onClick={() => setDeleteConfirm(false)}
-                        disabled={deleting}
-                        data-testid="cancel-delete-btn"
-                    >
-                        <span className="gt">&gt;</span>Cancel
+                        Edit
                     </button>
                 </div>
-            ) : (
+            </SageHero>
+            <div id="edit-display-name">
+                {editing && (
+                    <form className="sage-form sage-panel" onSubmit={handleSave}>
+                        <label>
+                            Display name
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                autoFocus
+                                autoComplete="nickname"
+                                maxLength={40}
+                                data-testid="display-name-input"
+                            />
+                        </label>
+                        <button
+                            type="submit"
+                            className="sage-primary"
+                            disabled={loading}
+                            data-testid="save-name-btn"
+                        >
+                            {loading ? 'Saving…' : 'Save'}
+                        </button>
+                    </form>
+                )}
+                {saved && (
+                    <p className="sage-board-status" role="status" data-testid="save-success">
+                        Display name saved.
+                    </p>
+                )}
+            </div>
+
+            {children}
+
+            <section className="sage-section sage-settings" aria-labelledby="account-settings">
+                <h2 id="account-settings">Account settings</h2>
                 <button
-                    className="action-btn secondary"
-                    onClick={() => setDeleteConfirm(true)}
-                    data-testid="delete-account-btn"
-                    style={{ marginTop: 16 }}
+                    className="sage-settings-row"
+                    onClick={handleLogout}
+                    data-testid="logout-btn"
                 >
-                    <span className="gt">&gt;</span>Delete account
+                    Sign out <span aria-hidden="true">›</span>
                 </button>
+                <Link
+                    href="/how-to-play"
+                    className="sage-settings-row"
+                    data-testid="how-to-play-link"
+                >
+                    How to play <span aria-hidden="true">›</span>
+                </Link>
+                <Link href="/privacy" className="sage-settings-row" data-testid="privacy-link">
+                    Privacy policy <span aria-hidden="true">›</span>
+                </Link>
+                {deleteConfirm ? (
+                    <div className="sage-panel sage-section">
+                        <p className="error">
+                            Permanently delete your account, scores, progress, and league
+                            memberships?
+                        </p>
+                        <div className="sage-actions">
+                            <button
+                                type="button"
+                                className="sage-quiet"
+                                onClick={() => setDeleteConfirm(false)}
+                                disabled={deleting}
+                                data-testid="cancel-delete-btn"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="sage-secondary sage-danger"
+                                onClick={handleDeleteAccount}
+                                disabled={deleting}
+                                data-testid="confirm-delete-btn"
+                            >
+                                {deleting ? 'Deleting…' : 'Yes, delete my account'}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button
+                        type="button"
+                        className="sage-settings-row sage-danger"
+                        onClick={() => setDeleteConfirm(true)}
+                        data-testid="delete-account-btn"
+                    >
+                        Delete account
+                    </button>
+                )}
+                {error && !editing && (
+                    <p className="error" role="alert" data-testid="save-error">
+                        {error}
+                    </p>
+                )}
+            </section>
+            {error && editing && (
+                <p className="error" role="alert" data-testid="save-error">
+                    {error}
+                </p>
             )}
-
-            <Link
-                href="/how-to-play"
-                className="action-btn secondary"
-                data-testid="how-to-play-link"
-            >
-                <span className="gt">&gt;</span>How to Play
-            </Link>
-
-            <Link href="/privacy" className="action-btn secondary" data-testid="privacy-link">
-                <span className="gt">&gt;</span>Privacy Policy
-            </Link>
-        </div>
+        </>
     );
 }

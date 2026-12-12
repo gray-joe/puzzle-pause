@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { api } from '@/lib/api';
 import { getUser, getCookieHeader } from '@/lib/auth';
 import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
 import PuzzleActions from './PuzzleActions';
 
 export default async function PuzzlePage() {
@@ -12,10 +12,7 @@ export default async function PuzzlePage() {
     try {
         puzzle = await api.puzzle.today(cookieHeader);
     } catch (e: any) {
-        error =
-            e.status === 404
-                ? 'No puzzle today — check back at 09:00 UTC.'
-                : 'Failed to load puzzle.';
+        error = e.status === 404 ? 'No puzzle is available today.' : 'Failed to load puzzle.';
     }
 
     const isAdmin = user
@@ -27,31 +24,16 @@ export default async function PuzzlePage() {
 
     return (
         <PageShell
+            sage
+            game
+            back={{ href: '/', label: 'Calendar' }}
             isAdmin={isAdmin}
             isLoggedIn={!!user}
-            title={
-                puzzle
-                    ? `#${puzzle.puzzle_number ?? puzzle.id}. ${puzzle.puzzle_name || puzzle.puzzle_type}`
-                    : undefined
-            }
         >
-            {puzzle?.puzzle_type !== 'match' && (
-                <div className="content-meta">
-                    <Link href="/how-to-play">
-                        <span className="gt" data-testid="how-to-play-link">
-                            &gt;
-                        </span>
-                        How to play
-                    </Link>
-                </div>
-            )}
-
             {error ? (
-                <div className="puzzle-box">
-                    <div className="muted" data-testid="puzzle-box">
-                        {error}
-                    </div>
-                </div>
+                <SageHero title="Daily Puzzle" testId="title">
+                    <p data-testid="puzzle-box">{error}</p>
+                </SageHero>
             ) : puzzle ? (
                 <PuzzleActions puzzle={puzzle} isLoggedIn={!!user} userId={user?.id ?? null} />
             ) : null}

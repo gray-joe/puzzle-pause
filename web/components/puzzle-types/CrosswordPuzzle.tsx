@@ -149,85 +149,134 @@ export default function CrosswordPuzzle({
                 {data.prompt}
             </div>
 
-            {activeWord && (
-                <div className="content-meta" data-testid="crossword-active-clue">
-                    <span style={{ color: 'var(--teal)' }}>
-                        {activeWord.number} {activeWord.direction}:
-                    </span>{' '}
-                    {data.clues[activeWord.direction][activeWord.number]}
-                </div>
-            )}
+            <div className="sage-panel sage-crossword-tools">
+                {!solved && (
+                    <div className="sage-actions" role="group" aria-label="Clue direction">
+                        {(['across', 'down'] as const).map((dir) => (
+                            <button
+                                key={dir}
+                                type="button"
+                                className="sage-secondary"
+                                aria-pressed={activeDirection === dir}
+                                disabled={disabled || !words.some((word) => word.direction === dir)}
+                                onClick={() => {
+                                    const next =
+                                        wordAt(active, dir) ??
+                                        words.find((word) => word.direction === dir);
+                                    if (!next) return;
+                                    setDirection(dir);
+                                    if (!next.cells.includes(active)) {
+                                        setActive(next.cells[0]);
+                                        inputs.current[next.cells[0]]?.scrollIntoView?.({
+                                            block: 'nearest',
+                                            inline: 'nearest',
+                                        });
+                                    }
+                                }}
+                            >
+                                {dir === 'across' ? 'Across' : 'Down'}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                {activeWord ? (
+                    <p
+                        className="sage-caption"
+                        data-testid="crossword-active-clue"
+                        aria-live="polite"
+                    >
+                        <strong>
+                            {activeWord.number} {activeWord.direction}:{' '}
+                        </strong>
+                        {data.clues[activeWord.direction][activeWord.number]}
+                    </p>
+                ) : (
+                    <p className="sage-caption">Select a square or choose a clue.</p>
+                )}
+            </div>
 
-            <div
-                style={{ ...gridStyle(cols, CELL_SIZE), border: 'none', background: 'var(--bg)' }}
-                data-testid="crossword-grid"
-            >
-                {flat.split('').map((ch, i) => {
-                    const border = '1px solid rgba(78,204,163,0.5)';
-                    if (ch === '#') {
+            <div className="sage-grid-scroll">
+                <div
+                    style={{
+                        ...gridStyle(cols, CELL_SIZE),
+                        minWidth: cols * 28,
+                        border: 'none',
+                        background: 'var(--bg)',
+                    }}
+                    data-testid="crossword-grid"
+                >
+                    {flat.split('').map((ch, i) => {
+                        const border = '1px solid rgba(78,204,163,0.5)';
+                        if (ch === '#') {
+                            return (
+                                <div
+                                    key={i}
+                                    style={{
+                                        aspectRatio: '1',
+                                        minWidth: 0,
+                                        background: 'var(--bg)',
+                                    }}
+                                />
+                            );
+                        }
                         return (
                             <div
                                 key={i}
-                                style={{ aspectRatio: '1', minWidth: 0, background: 'var(--bg)' }}
-                            />
-                        );
-                    }
-                    return (
-                        <div
-                            key={i}
-                            style={{
-                                ...cellStyle(false, 'var(--bg)'),
-                                minWidth: 0,
-                                minHeight: 0,
-                                boxSizing: 'border-box',
-                                border,
-                                backgroundColor: errors.includes(i)
-                                    ? 'rgba(220,53,69,0.25)'
-                                    : i === active
-                                      ? 'rgba(78,204,163,0.3)'
-                                      : activeWord?.cells.includes(i)
-                                        ? 'rgba(78,204,163,0.12)'
-                                        : 'var(--bg)',
-                                boxShadow: i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
-                            }}
-                        >
-                            <CellNumber number={numbers[i]} />
-                            <input
-                                ref={(el) => {
-                                    inputs.current[i] = el;
-                                }}
-                                value={letters[i]}
-                                onChange={(e) => handleChange(i, e.target.value)}
-                                onKeyDown={(e) => handleKeyDown(e, i)}
-                                onFocus={() => handleFocus(i)}
-                                onMouseDown={() => handleMouseDown(i)}
-                                disabled={disabled}
-                                aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}`}
-                                aria-invalid={errors.includes(i)}
-                                data-testid={`crossword-cell-${i}`}
-                                autoComplete="off"
-                                autoCapitalize="characters"
-                                spellCheck={false}
                                 style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    width: '100%',
+                                    ...cellStyle(false, 'var(--bg)'),
                                     minWidth: 0,
-                                    height: '100%',
                                     minHeight: 0,
                                     boxSizing: 'border-box',
-                                    background: 'transparent',
-                                    border: 'none',
-                                    textAlign: 'center',
-                                    fontSize: '1.1em',
-                                    textTransform: 'uppercase',
-                                    caretColor: 'transparent',
-                                    padding: 0,
+                                    border,
+                                    backgroundColor: errors.includes(i)
+                                        ? 'rgba(220,53,69,0.25)'
+                                        : i === active
+                                          ? 'rgba(78,204,163,0.3)'
+                                          : activeWord?.cells.includes(i)
+                                            ? 'rgba(78,204,163,0.12)'
+                                            : 'var(--bg)',
+                                    boxShadow:
+                                        i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
                                 }}
-                            />
-                        </div>
-                    );
-                })}
+                            >
+                                <CellNumber number={numbers[i]} />
+                                <input
+                                    ref={(el) => {
+                                        inputs.current[i] = el;
+                                    }}
+                                    value={letters[i]}
+                                    onChange={(e) => handleChange(i, e.target.value)}
+                                    onKeyDown={(e) => handleKeyDown(e, i)}
+                                    onFocus={() => handleFocus(i)}
+                                    onMouseDown={() => handleMouseDown(i)}
+                                    disabled={disabled}
+                                    aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}`}
+                                    aria-invalid={errors.includes(i)}
+                                    data-testid={`crossword-cell-${i}`}
+                                    autoComplete="off"
+                                    autoCapitalize="characters"
+                                    spellCheck={false}
+                                    style={{
+                                        position: 'absolute',
+                                        inset: 0,
+                                        width: '100%',
+                                        minWidth: 0,
+                                        height: '100%',
+                                        minHeight: 0,
+                                        boxSizing: 'border-box',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        textAlign: 'center',
+                                        fontSize: '1.1em',
+                                        textTransform: 'uppercase',
+                                        caretColor: 'transparent',
+                                        padding: 0,
+                                    }}
+                                />
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
 
             <div
@@ -255,7 +304,8 @@ export default function CrosswordPuzzle({
                                         textAlign: 'left',
                                         background: 'none',
                                         border: 'none',
-                                        padding: '2px 0',
+                                        padding: '6px 0',
+                                        minHeight: 36,
                                         color: 'inherit',
                                         cursor: 'pointer',
                                         fontWeight: w === activeWord ? 'bold' : undefined,
@@ -273,11 +323,10 @@ export default function CrosswordPuzzle({
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !complete}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

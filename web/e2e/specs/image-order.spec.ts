@@ -15,7 +15,7 @@ test('image-order puzzle renders with prompt, images, and submit button', async 
     await expect(puzzle.shell).toBeVisible();
     await expect(puzzle.question).toContainText('correct order');
 
-    await expect(page.locator('img[alt=""]')).toHaveCount(2);
+    await expect(page.locator('img[alt^="Puzzle image"]')).toHaveCount(2);
     await expect(puzzle.submitBtn).toBeVisible();
     await expect(puzzle.submitBtn).toBeEnabled();
 });
@@ -37,7 +37,7 @@ test('hint can be revealed', async ({ page }) => {
 test('images can be reordered, rejected, and corrected', async ({ page }) => {
     await loginAs(page, `image-order-${randomUUID()}@example.com`);
     await page.goto('/archive/23');
-    const images = page.locator('img[alt=""]');
+    const images = page.locator('img[alt^="Puzzle image"]');
     const original = await images.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
     const moveFirstRight = async () => {
         await images.first().scrollIntoViewIfNeeded();
@@ -60,7 +60,7 @@ test('images can be reordered, rejected, and corrected', async ({ page }) => {
     // Use the keyboard after dragging: dnd-kit temporarily suppresses click events on drop.
     await puzzle.submitBtn.press('Enter');
     await puzzle.expectFeedback('Wrong. 1 incorrect guess');
-    await moveFirstRight();
+    await page.getByRole('button', { name: 'Move image 1 later' }).click();
     await expect
         .poll(() => images.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src'))))
         .toEqual(original);

@@ -36,7 +36,7 @@ test('tapping the image shows a position indicator and enables submit', async ({
 
     await page.locator('img[alt="puzzle image"]').click();
 
-    await expect(page.locator('body')).toContainText('Tapped:');
+    await expect(page.locator('body')).toContainText('Pin placed.');
     await expect(puzzle.submitBtn).toBeEnabled();
 });
 
@@ -67,7 +67,7 @@ test('a touch at the target solves the puzzle at mobile image scale', async ({ p
     expect(box).not.toBeNull();
     // A nearby touch must work without exact pixel alignment or decimal formatting.
     await page.touchscreen.tap(box!.x + box!.width * 0.51, box!.y + box!.height * 0.51);
-    await expect(page.locator('body')).toContainText('Tapped:');
+    await expect(page.locator('body')).toContainText('Pin placed.');
     await page.getByTestId('submit-btn').tap();
     await new ResultPage(page).expectScoreValue('90');
     await expect(page.getByTestId('submit-btn')).not.toBeVisible();

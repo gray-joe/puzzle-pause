@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { defaultTheme, initializeTheme, themeColors } from '@/lib/theme';
 import './globals.css';
+import './sage.css';
 
 const appName = 'Puzzle Pause';
 const appDescription = 'Daily word and logic puzzles';
@@ -67,16 +69,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-    themeColor: '#0f172a',
+    themeColor: themeColors[defaultTheme],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang="en" data-theme={defaultTheme} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
+            </head>
             <body suppressHydrationWarning>
-                <div style={{ maxWidth: 600, margin: '0 auto', padding: 20, minHeight: '100vh' }}>
-                    {children}
-                </div>
+                <div className="app-viewport">{children}</div>
             </body>
         </html>
     );

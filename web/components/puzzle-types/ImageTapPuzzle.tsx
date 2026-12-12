@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Puzzle } from '@/lib/api';
 import { parseQuestion } from './parseQuestion';
 
@@ -19,14 +19,22 @@ interface ImageTapData {
 export default function ImageTapPuzzle({ puzzle, solved, onSubmit, loading }: Props) {
     const data = parseQuestion<ImageTapData>(puzzle.question);
     const [tapped, setTapped] = useState<{ x: number; y: number } | null>(null);
-    const imgRef = useRef<HTMLImageElement>(null);
 
     function handleTap(e: React.PointerEvent<HTMLDivElement>) {
         if (solved || loading) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width;
-        const y = (e.clientY - rect.top) / rect.height;
+        const x = clamp((e.clientX - rect.left) / rect.width);
+        const y = clamp((e.clientY - rect.top) / rect.height);
         setTapped({ x, y });
+    }
+
+    function clamp(value: number) {
+        return Math.min(1, Math.max(0, value));
+    }
+
+    function adjustPin(dx: number, dy: number) {
+        if (solved || loading) return;
+        setTapped((pin) => ({ x: clamp((pin?.x ?? 0.5) + dx), y: clamp((pin?.y ?? 0.5) + dy) }));
     }
 
     function handleSubmit() {
@@ -58,7 +66,6 @@ export default function ImageTapPuzzle({ puzzle, solved, onSubmit, loading }: Pr
             >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                    ref={imgRef}
                     src={data.image_url}
                     alt="puzzle image"
                     style={{
@@ -103,20 +110,54 @@ export default function ImageTapPuzzle({ puzzle, solved, onSubmit, loading }: Pr
                     />
                 )}
             </div>
-            {tapped && !solved && (
-                <div className="muted" style={{ marginBottom: 8 }}>
-                    Tapped: ({(tapped.x * 100).toFixed(1)}%, {(tapped.y * 100).toFixed(1)}%)
+            {!solved && (
+                <div className="sage-play-stack">
+                    <p className="sage-caption" role="status">
+                        {tapped
+                            ? 'Pin placed. Tap again or use the arrows to adjust it.'
+                            : 'Tap the image to place your pin.'}
+                    </p>
+                    <div className="sage-tile-row" role="group" aria-label="Adjust pin">
+                        {(
+                            [
+                                ['Left', '←', -0.005, 0],
+                                ['Up', '↑', 0, -0.005],
+                                ['Down', '↓', 0, 0.005],
+                                ['Right', '→', 0.005, 0],
+                            ] as const
+                        ).map(([direction, symbol, dx, dy]) => (
+                            <button
+                                key={direction}
+                                className="sage-secondary"
+                                type="button"
+                                aria-label={`Move pin ${direction.toLowerCase()}`}
+                                disabled={loading || !tapped}
+                                onClick={() => adjustPin(dx, dy)}
+                            >
+                                {symbol}
+                            </button>
+                        ))}
+                    </div>
+                    {!tapped && (
+                        <button
+                            className="sage-quiet"
+                            type="button"
+                            disabled={loading}
+                            onClick={() => adjustPin(0, 0)}
+                        >
+                            Place pin at centre
+                        </button>
+                    )}
                 </div>
             )}
             {!solved && (
                 <button
-                    className="action-btn"
+                    className="sage-primary sage-full"
                     onClick={handleSubmit}
                     disabled={loading || !tapped}
                     data-testid="submit-btn"
                 >
-                    <span className="gt">&gt;</span>
-                    {loading ? 'Checking...' : 'Submit Tap'}
+                    {loading ? 'Checking...' : 'Check location'}
                 </button>
             )}
         </>

@@ -63,6 +63,34 @@ test('Guests can complete daily puzzle', async ({ page }) => {
     expect(shareText).toContain('puzzlepause.app');
 });
 
+for (const { path, answer, score } of [
+    { path: '/puzzle', answer: '2', score: '100' },
+    { path: '/archive/1', answer: '45', score: '90' },
+]) {
+    test(`guest calendar reopens the result for ${path}`, async ({ page }) => {
+        const puzzle = new PuzzlePage(page);
+        const result = new ResultPage(page);
+        await page.goto(path);
+        const date = (await page.getByTestId('puzzle-date').getAttribute('datetime'))!;
+        const month = date.slice(0, 7);
+        await page.goto(`/?month=${month}`);
+
+        const targetDay = page.getByTestId('landing-calendar').locator(`a[href="${path}"]`);
+        await expect(targetDay).toHaveAccessibleName(`${date}, not completed`);
+        await targetDay.click();
+        await puzzle.submitAnswer(answer);
+        await result.expectScoreValue(score);
+
+        await page.goBack();
+        await expect(targetDay).toHaveAccessibleName(`${date}, completed`);
+        await targetDay.click();
+
+        await result.expectAnswer(answer);
+        await result.expectScoreValue(score);
+        await expect(puzzle.answerInput).not.toBeVisible();
+    });
+}
+
 test('Guests can view and complete archived puzzles', async ({ page }) => {
     const nav = new NavPage(page);
     const puzzle = new PuzzlePage(page);
@@ -127,7 +155,9 @@ test('Completed puzzle can jump to another uncompleted puzzle', async ({ page })
     await result.expectVisible();
 
     await expect(result.anotherPuzzleBtn).toContainText('Play another puzzle');
-    await expect(result.anotherPuzzleBtn).toContainText('Jump to a random, uncompleted puzzle');
+    await expect(result.anotherPuzzleBtn).toHaveAccessibleName(
+        /jump to a random, uncompleted puzzle/
+    );
     await result.anotherPuzzleBtn.click();
 
     await page.waitForURL(/\/archive\/\d+$/);

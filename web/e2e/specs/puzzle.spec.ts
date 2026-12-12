@@ -24,6 +24,21 @@ test("Daily puzzle shows today's completion percentage, average score, and avera
     await page.goto('/puzzle');
 
     await expect(page.getByTestId('completion-stats')).toHaveText(expected);
+    const explanation = page.getByText(
+        'Community snapshot at load (may not include your latest solve).'
+    );
+    const methodology = page.getByText(
+        'Solve rate uses recorded participants; average score uses signed-in solves.'
+    );
+    await expect(explanation).not.toBeVisible();
+    await expect(methodology).not.toBeVisible();
+    const disclosure = page.getByText('About these stats', { exact: true });
+    await disclosure.focus();
+    await disclosure.press('Enter');
+    await expect(explanation).toBeVisible();
+    await expect(methodology).toBeVisible();
+    await disclosure.press('Enter');
+    await expect(explanation).not.toBeVisible();
 });
 
 test.describe('Authenticated puzzle solving', () => {
@@ -105,8 +120,8 @@ test.describe('Authenticated puzzle solving', () => {
         await page.goto('/');
         const gaveUpDay = page.getByTestId('landing-gave-up-day');
         await expect(gaveUpDay).toBeVisible();
-        await expect(gaveUpDay).toHaveCSS('background-color', 'rgb(255, 159, 67)');
-        await expect(page.getByTestId('landing-selected-day')).toHaveAttribute(
+        await expect(gaveUpDay).toContainText('×');
+        await expect(page.getByTestId('landing-selected-day').getByRole('link')).toHaveAttribute(
             'aria-label',
             `${today.puzzle_date}, gave up`
         );

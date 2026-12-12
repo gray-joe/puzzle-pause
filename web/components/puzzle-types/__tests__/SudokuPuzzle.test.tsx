@@ -164,9 +164,9 @@ describe('SudokuPuzzle', () => {
 
         act(() => first.focus());
         expect(first.style.boxShadow).toContain('inset');
-        expect(screen.getByTestId('sudoku-cell-0').style.background).not.toBe('transparent');
-        expect(screen.getByTestId('sudoku-cell-12').style.background).not.toBe('transparent');
-        expect(screen.getByTestId('sudoku-cell-10').style.background).toBe('transparent');
+        expect(screen.getByTestId('sudoku-cell-0')).toHaveAttribute('data-highlighted', 'true');
+        expect(screen.getByTestId('sudoku-cell-12')).toHaveAttribute('data-highlighted', 'true');
+        expect(screen.getByTestId('sudoku-cell-10')).not.toHaveAttribute('data-highlighted');
         fireEvent.keyDown(first, { key: 'ArrowRight' });
         expect(given).toHaveFocus();
         expect(given.style.boxShadow).toContain('inset');

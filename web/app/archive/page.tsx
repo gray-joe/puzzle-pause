@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { api, Puzzle } from '@/lib/api';
 import { getUser, getCookieHeader } from '@/lib/auth';
 import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
+import { formatPuzzleDate, puzzleTypeLabel } from '@/lib/puzzlePresentation';
 
 const ARCHIVE_PAGE_SIZE = 50;
 const ARCHIVE_FILTERS = [
     { status: 'all', label: 'All' },
+    { status: 'unsolved', label: 'To play' },
     { status: 'solved', label: 'Solved' },
-    { status: 'unsolved', label: 'Unsolved' },
 ] as const;
 
 type ArchiveStatus = (typeof ARCHIVE_FILTERS)[number]['status'];
@@ -69,104 +71,129 @@ export default async function ArchivePage({
     const firstPuzzleNumber = offset + 1;
     const lastPuzzleNumber = offset + visiblePuzzles.length;
 
+    const firstDate = visiblePuzzles[0]?.puzzle_date;
+    const lastDate = visiblePuzzles.at(-1)?.puzzle_date;
+    const guestDates =
+        !user && firstDate && lastDate
+            ? await api.account.completedDates(lastDate, firstDate, cookieHeader).catch(() => null)
+            : null;
+    const guestSolved = new Set(guestDates?.completed_dates);
+    const guestGaveUp = new Set(guestDates?.gave_up_dates);
+    const rows = visiblePuzzles.map((puzzle) => ({
+        puzzle,
+        solved: puzzle.solved ?? (guestDates ? guestSolved.has(puzzle.puzzle_date) : null),
+        gaveUp: guestGaveUp.has(puzzle.puzzle_date),
+    }));
+    const solvedCount = rows.filter((row) => row.solved).length;
+    const month = firstDate && formatPuzzleDate(firstDate, { month: 'long', year: 'numeric' });
+    const lastMonth = lastDate && formatPuzzleDate(lastDate, { month: 'long', year: 'numeric' });
+
     return (
-        <PageShell isLoggedIn={!!user}>
-            <div className="archive-filters" aria-label="Archive filters">
+        <PageShell sage isLoggedIn={!!user}>
+            <SageHero title="Archive" testId="title">
+                {month && (
+                    <p>
+                        {month === lastMonth ? (
+                            month
+                        ) : (
+                            <>
+                                {lastMonth} – {month}
+                            </>
+                        )}
+                    </p>
+                )}
+                {status === 'all' && rows.some((row) => row.solved !== null) && (
+                    <>
+                        <progress
+                            className="sage-archive-progress"
+                            value={solvedCount}
+                            max={rows.length}
+                            aria-label="Puzzles solved on this page"
+                        />
+                        <p>
+                            {solvedCount} of {rows.length} shown solved
+                        </p>
+                    </>
+                )}
+            </SageHero>
+            <nav className="sage-segments" aria-label="Archive filters">
                 {ARCHIVE_FILTERS.map((filter) => (
                     <Link
                         key={filter.status}
                         href={archiveHref(1, filter.status)}
-                        className={filter.status === status ? 'active' : ''}
+                        aria-current={filter.status === status ? 'page' : undefined}
                     >
-                        <span className="gt">&gt;</span>
                         {filter.label}
                     </Link>
                 ))}
-            </div>
-            {visiblePuzzles.length === 0 ? (
+            </nav>
+            {rows.length === 0 ? (
+                <p className="sage-caption sage-section">{emptyMessage(page, status)}</p>
+            ) : (
                 <>
-                    <div className="muted">{emptyMessage(page, status)}</div>
-                    {page > 1 && (
-                        <Link
-                            href={archiveHref(page - 1, status)}
-                            className="back-link"
-                            style={{ marginTop: 16 }}
-                        >
-                            <span className="gt">&gt;</span>Previous page
+                    <p className="sage-caption sage-section">
+                        Showing {status === 'all' ? 'archived' : status} puzzles {firstPuzzleNumber}
+                        –{lastPuzzleNumber}
+                    </p>
+                    <ul className="sage-archive-list">
+                        {rows.map(({ puzzle: p, solved, gaveUp }) => (
+                            <li key={p.id} data-testid={'archive-row-' + p.id}>
+                                <Link
+                                    href={'/archive/' + p.id}
+                                    data-testid={
+                                        solved === true
+                                            ? 'archive-solved-' + p.id
+                                            : solved === false
+                                              ? 'archive-unsolved-' + p.id
+                                              : undefined
+                                    }
+                                >
+                                    <time dateTime={p.puzzle_date} className="sage-archive-date">
+                                        {formatPuzzleDate(p.puzzle_date, { day: 'numeric' })}
+                                        <small>
+                                            {formatPuzzleDate(p.puzzle_date, { month: 'short' })}
+                                        </small>
+                                    </time>
+                                    <div className="sage-archive-copy">
+                                        <strong>
+                                            #{p.puzzle_number ?? p.id}.{' '}
+                                            {p.puzzle_name || puzzleTypeLabel(p.puzzle_type)}
+                                        </strong>
+                                        <div className="sage-caption">
+                                            {puzzleTypeLabel(p.puzzle_type)}
+                                            {solved === true ? (
+                                                <span className="sage-solved">✓ Solved</span>
+                                            ) : gaveUp ? (
+                                                <span>Gave up</span>
+                                            ) : solved === false ? (
+                                                <span>To play</span>
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                    <span className="sage-chevron" aria-hidden="true">
+                                        ›
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+            {(page > 1 || hasNextPage) && (
+                <nav className="sage-between sage-section" aria-label="Archive pages">
+                    {page > 1 ? (
+                        <Link href={archiveHref(page - 1, status)} className="sage-secondary">
+                            Previous
+                        </Link>
+                    ) : (
+                        <span />
+                    )}
+                    {hasNextPage && (
+                        <Link href={archiveHref(page + 1, status)} className="sage-secondary">
+                            Next
                         </Link>
                     )}
-                </>
-            ) : (
-                <div>
-                    <div className="muted" style={{ marginBottom: 12 }}>
-                        Showing {status === 'all' ? 'archived' : status} puzzles {firstPuzzleNumber}
-                        -{lastPuzzleNumber}
-                    </div>
-                    {visiblePuzzles.map((p) => (
-                        <div key={p.id} className="list-row" data-testid={`archive-row-${p.id}`}>
-                            <Link
-                                href={`/archive/${p.id}`}
-                                data-testid={
-                                    user && p.solved === true
-                                        ? `archive-solved-${p.id}`
-                                        : user && p.solved === false
-                                          ? `archive-unsolved-${p.id}`
-                                          : undefined
-                                }
-                                style={{ display: 'flex', justifyContent: 'space-between' }}
-                            >
-                                <span>
-                                    <span
-                                        className={user && !p.solved ? '' : 'gt'}
-                                        style={
-                                            user && !p.solved
-                                                ? { color: 'var(--orange)' }
-                                                : undefined
-                                        }
-                                    >
-                                        &gt;
-                                    </span>{' '}
-                                    #{p.puzzle_number ?? p.id}. {p.puzzle_name || p.puzzle_type}
-                                </span>
-                                <span className="muted">
-                                    {p.puzzle_date.replace(
-                                        /^(\d{4})-(\d{2})-(\d{2})$/,
-                                        (_m, y, mo, d) => `${d}/${mo}/${y.slice(2)}`
-                                    )}
-                                </span>
-                            </Link>
-                        </div>
-                    ))}
-                    <div
-                        style={{
-                            display: 'flex',
-                            gap: 12,
-                            justifyContent: 'space-between',
-                            marginTop: 24,
-                        }}
-                    >
-                        {page > 1 ? (
-                            <Link
-                                href={archiveHref(page - 1, status)}
-                                className="action-btn"
-                                style={{ width: 'auto' }}
-                            >
-                                <span className="gt">&gt;</span>Previous
-                            </Link>
-                        ) : (
-                            <span />
-                        )}
-                        {hasNextPage && (
-                            <Link
-                                href={archiveHref(page + 1, status)}
-                                className="action-btn"
-                                style={{ width: 'auto' }}
-                            >
-                                <span className="gt">&gt;</span>Next
-                            </Link>
-                        )}
-                    </div>
-                </div>
+                </nav>
             )}
         </PageShell>
     );

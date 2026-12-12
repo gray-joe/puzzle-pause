@@ -24,7 +24,8 @@ test('scrabble puzzle renders with rack tiles, board slots, and modifier legend'
     await expect(page.locator('body')).toContainText('Double Word');
 
     await expect(puzzle.answerInput).toBeVisible();
-    await expect(puzzle.answerInput).toHaveAttribute('placeholder', 'word score (e.g. mask 10)');
+    await expect(page.getByRole('textbox', { name: 'Word' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Score' })).toBeVisible();
     await expect(puzzle.submitBtn).toBeVisible();
 });
 
@@ -34,7 +35,9 @@ test('submitting a wrong answer shows feedback', async ({ page }) => {
     await loginAs(page, 'scrabble-user@example.com');
     await page.goto('/archive/11');
 
-    await puzzle.submitAnswer('corman 8');
+    await puzzle.answerInput.fill('corman');
+    await page.getByTestId('scrabble-score').fill('8');
+    await puzzle.submitBtn.click();
 
     await puzzle.expectFeedback('Wrong');
     await expect(puzzle.submitBtn).toBeVisible();
@@ -60,7 +63,8 @@ test('submitting the correct answer with modifier bonuses solves the puzzle', as
     await loginAs(page, 'scrabble-user@example.com');
     await page.goto('/archive/11');
 
-    await page.getByTestId('answer-input').fill('romance 34');
+    await page.getByTestId('answer-input').fill('romance');
+    await page.getByTestId('scrabble-score').fill('34');
     await page.getByTestId('submit-btn').click();
 
     await result.expectVisible();

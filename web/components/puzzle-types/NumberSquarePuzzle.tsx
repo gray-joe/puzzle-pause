@@ -32,6 +32,7 @@ interface LayoutProps {
     renderCell: (index: number) => React.ReactNode;
     renderOp?: (kind: 'row' | 'col', line: number, slot: number, op: Op) => React.ReactNode;
     testId: string;
+    activeCell?: number;
 }
 
 const centered: React.CSSProperties = {
@@ -50,6 +51,7 @@ export function NumberSquareLayout({
     renderCell,
     renderOp = (_k, _l, _s, op) => OP_SYMBOLS[op],
     testId,
+    activeCell = -1,
 }: LayoutProps) {
     const items: React.ReactNode[] = [];
     for (let gr = 0; gr < 7; gr++) {
@@ -69,8 +71,19 @@ export function NumberSquareLayout({
             else if (gr === 5 && gc < 5 && evenCol) content = '=';
             else if (gc === 6 && gr < 5 && evenRow) content = rowResults[gr / 2];
             else if (gr === 6 && gc < 5 && evenCol) content = colResults[gc / 2];
+            const highlighted =
+                activeCell >= 0 &&
+                content !== null &&
+                (gr === Math.floor(activeCell / 3) * 2 || gc === (activeCell % 3) * 2);
             items.push(
-                <div key={`${gr}-${gc}`} style={{ ...centered, aspectRatio: '1' }}>
+                <div
+                    key={`${gr}-${gc}`}
+                    style={{
+                        ...centered,
+                        aspectRatio: '1',
+                        backgroundColor: highlighted ? 'var(--sage-tint)' : undefined,
+                    }}
+                >
                     {content}
                 </div>
             );
@@ -108,6 +121,7 @@ export default function NumberSquarePuzzle({ puzzle, solved, onSubmit, loading }
     const [values, setValues] = useState<string[]>(() =>
         (data?.cells ?? []).map((c) => (c === null ? '' : String(c)))
     );
+    const [active, setActive] = useState(-1);
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
     if (!data || data.cells?.length !== 9) {
@@ -160,6 +174,7 @@ export default function NumberSquarePuzzle({ puzzle, solved, onSubmit, loading }
 
             <NumberSquareLayout
                 testId="number-square-grid"
+                activeCell={active}
                 rowOps={data.row_ops}
                 colOps={data.col_ops}
                 rowResults={data.row_results}
@@ -177,6 +192,7 @@ export default function NumberSquarePuzzle({ puzzle, solved, onSubmit, loading }
                                 setValue(i, e.target.value.replace(/\D/g, '').slice(0, 2))
                             }
                             onKeyDown={(e) => handleKeyDown(e, i)}
+                            onFocus={() => setActive(i)}
                             disabled={disabled}
                             inputMode="numeric"
                             autoComplete="off"
@@ -192,11 +208,10 @@ export default function NumberSquarePuzzle({ puzzle, solved, onSubmit, loading }
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !complete}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

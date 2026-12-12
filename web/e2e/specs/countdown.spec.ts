@@ -92,18 +92,17 @@ test('submitting a wrong answer shows feedback', async ({ page }) => {
     await puzzle.expectFeedback('Wrong');
 });
 
-test('hint can be revealed', async ({ page }) => {
+test('show total also reveals the authored hint', async ({ page }) => {
     const puzzle = new PuzzlePage(page);
 
     await loginAs(page, 'countdown-user@example.com');
     await page.goto('/archive/24');
 
-    await expect(puzzle.hintBtn).toBeVisible();
-    await puzzle.revealHint();
+    await page.getByTestId('show-total-btn').click();
 
     await expect(puzzle.hint).toBeVisible();
     await expect(puzzle.hint).toContainText('50 × 6');
-    await expect(puzzle.hintBtn).not.toBeVisible();
+    await expect(page.getByTestId('show-total-btn')).not.toBeVisible();
 });
 
 test('submitting the correct answer solves the puzzle and charges for the total', async ({

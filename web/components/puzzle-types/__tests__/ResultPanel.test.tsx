@@ -81,6 +81,20 @@ describe('result summary', () => {
         );
         expect(screen.queryByTestId('result-duration')).not.toBeInTheDocument();
     });
+
+    it('shows the solution for a guest solve with no saved score', () => {
+        render(
+            <ResultPanel
+                puzzle={makePuzzle()}
+                attempt={makeAttempt({ score: null })}
+                answer="hello"
+            />
+        );
+
+        expect(screen.getByTestId('result-score')).toHaveTextContent('Solved');
+        expect(screen.getByTestId('result-answer')).toHaveTextContent('hello');
+        expect(screen.queryByText('points')).not.toBeInTheDocument();
+    });
 });
 
 describe('word ladder v2 result display', () => {
@@ -361,7 +375,7 @@ describe('another puzzle button', () => {
 
         const button = screen.getByTestId('another-puzzle-btn');
         expect(button).toHaveTextContent('Play another puzzle');
-        expect(button).toHaveTextContent('Jump to a random, uncompleted puzzle');
+        expect(button).toHaveAccessibleName(/random, uncompleted puzzle/);
 
         await userEvent.click(button);
 

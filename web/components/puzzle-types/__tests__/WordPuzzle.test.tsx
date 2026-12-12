@@ -36,7 +36,7 @@ describe('WordPuzzle', () => {
         const input = screen.getByRole('textbox');
         await userEvent.type(input, '  hello  ');
 
-        const submitBtn = screen.getByRole('button', { name: /Submit/ });
+        const submitBtn = screen.getByRole('button', { name: /Check answer/ });
         await userEvent.click(submitBtn);
 
         expect(onSubmit).toHaveBeenCalledWith('hello');
@@ -49,7 +49,7 @@ describe('WordPuzzle', () => {
         const input = screen.getByRole('textbox');
         await userEvent.type(input, 'test');
 
-        const submitBtn = screen.getByRole('button', { name: /Submit/ });
+        const submitBtn = screen.getByRole('button', { name: /Check answer/ });
         await userEvent.click(submitBtn);
 
         expect(input).toHaveValue('');
@@ -59,7 +59,7 @@ describe('WordPuzzle', () => {
         const puzzle = makePuzzle('Answer?');
         render(<WordPuzzle puzzle={puzzle} solved={false} onSubmit={() => {}} loading={false} />);
 
-        const submitBtn = screen.getByRole('button', { name: /Submit/ });
+        const submitBtn = screen.getByRole('button', { name: /Check answer/ });
         expect(submitBtn).toBeDisabled();
     });
 

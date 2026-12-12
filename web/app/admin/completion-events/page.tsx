@@ -1,7 +1,7 @@
 import { api } from '@/lib/api';
 import { requireAdmin, getCookieHeader } from '@/lib/auth';
 import { pageFromSearchParams, PageSearchParams, single } from '@/lib/pagination';
-import PageShell from '@/components/ui/PageShell';
+import AdminShell, { AdminTable } from '@/app/admin/AdminShell';
 import PaginationControls from '@/components/ui/PaginationControls';
 import Link from 'next/link';
 
@@ -54,12 +54,8 @@ export default async function AdminCompletionEventsPage({
     const lastEventNumber = offset + visibleEvents.length;
 
     return (
-        <PageShell title="Admin" isAdmin isLoggedIn>
-            <h2>
-                <span className="gt">&gt;</span>Admin — Completion Events
-            </h2>
-
-            <p className="muted" style={{ marginBottom: 16 }}>
+        <AdminShell title="Admin — Completion Events">
+            <p className="sage-admin-range">
                 {visibleEvents.length > 0
                     ? `Showing completion events ${firstEventNumber}-${lastEventNumber}`
                     : page === 1
@@ -69,114 +65,98 @@ export default async function AdminCompletionEventsPage({
 
             <form
                 method="get"
-                style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}
+                className="sage-panel sage-admin-filters"
+                aria-label="Filter completion events"
             >
-                <select name="source" defaultValue={source ?? ''}>
-                    <option value="">All sources</option>
-                    <option value="daily">daily</option>
-                    <option value="archive">archive</option>
-                </select>
-
-                <select name="actor" defaultValue={actor ?? ''}>
-                    <option value="">All actors</option>
-                    <option value="auth">auth</option>
-                    <option value="guest">guest</option>
-                </select>
-
-                <input
-                    name="puzzle_type"
-                    defaultValue={puzzleType}
-                    placeholder="puzzle type"
-                    style={{ minWidth: 130 }}
-                />
-
-                <input
-                    name="completed_from"
-                    type="date"
-                    defaultValue={completedFrom}
-                    title="Completed from"
-                />
-
-                <input
-                    name="completed_to"
-                    type="date"
-                    defaultValue={completedTo}
-                    title="Completed to"
-                />
-
-                <input
-                    name="limit"
-                    type="number"
-                    min={1}
-                    max={999}
-                    defaultValue={String(limit)}
-                    style={{ width: 96 }}
-                />
-
-                <button
-                    className="action-btn"
-                    type="submit"
-                    style={{ width: 'auto', padding: '8px 14px' }}
-                >
-                    <span className="gt">&gt;</span>Apply
-                </button>
-
-                <Link
-                    href="/admin/completion-events"
-                    className="back-link"
-                    style={{ alignSelf: 'center' }}
-                >
-                    <span className="gt">&gt;</span>Clear
-                </Link>
+                <label>
+                    Source
+                    <select name="source" defaultValue={source ?? ''}>
+                        <option value="">All sources</option>
+                        <option value="daily">Daily</option>
+                        <option value="archive">Archive</option>
+                    </select>
+                </label>
+                <label>
+                    Actor
+                    <select name="actor" defaultValue={actor ?? ''}>
+                        <option value="">All actors</option>
+                        <option value="auth">Signed-in players</option>
+                        <option value="guest">Guests</option>
+                    </select>
+                </label>
+                <label>
+                    Puzzle type
+                    <input name="puzzle_type" defaultValue={puzzleType} placeholder="e.g. sudoku" />
+                </label>
+                <label>
+                    Completed from
+                    <input name="completed_from" type="date" defaultValue={completedFrom} />
+                </label>
+                <label>
+                    Completed to
+                    <input name="completed_to" type="date" defaultValue={completedTo} />
+                </label>
+                <label>
+                    Rows per page
+                    <input
+                        name="limit"
+                        type="number"
+                        min={1}
+                        max={999}
+                        defaultValue={String(limit)}
+                    />
+                </label>
+                <div className="sage-actions">
+                    <button className="sage-primary" type="submit">
+                        Apply filters
+                    </button>
+                    <Link href="/admin/completion-events" className="sage-secondary">
+                        Clear
+                    </Link>
+                </div>
             </form>
 
-            <div className="admin-wide-table">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Completed</th>
-                            <th>Source</th>
-                            <th>Puzzle</th>
-                            <th>User</th>
-                            <th>Guest Session</th>
-                            <th>Wrong Guesses</th>
-                            <th>Time to Complete</th>
+            <AdminTable label="Completion events">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Completed</th>
+                        <th>Source</th>
+                        <th>Puzzle</th>
+                        <th>User</th>
+                        <th>Guest Session</th>
+                        <th>Wrong Guesses</th>
+                        <th>Time to Complete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {visibleEvents.map((event) => (
+                        <tr key={event.id}>
+                            <td className="muted">{event.id}</td>
+                            <td className="muted">{fmtDateTime(event.completed_at)}</td>
+                            <td>{event.source}</td>
+                            <td>
+                                <span style={{ color: 'var(--teal)' }}>{event.puzzle_date}</span>{' '}
+                                <span className="muted">{event.puzzle_name}</span>
+                            </td>
+                            <td>
+                                {event.user_id ? (
+                                    <>{event.user_display_name ?? event.user_email}</>
+                                ) : (
+                                    <span className="muted">guest</span>
+                                )}
+                            </td>
+                            <td className="muted">
+                                {event.guest_session_id ?? <span className="muted">—</span>}
+                            </td>
+                            <td className="muted">
+                                {event.wrong_guess_count ?? <span className="muted">—</span>}
+                            </td>
+                            <td className="muted">{fmtSeconds(event.time_to_complete_seconds)}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {visibleEvents.map((event) => (
-                            <tr key={event.id}>
-                                <td className="muted">{event.id}</td>
-                                <td className="muted">{fmtDateTime(event.completed_at)}</td>
-                                <td>{event.source}</td>
-                                <td>
-                                    <span style={{ color: 'var(--teal)' }}>
-                                        {event.puzzle_date}
-                                    </span>{' '}
-                                    <span className="muted">{event.puzzle_name}</span>
-                                </td>
-                                <td>
-                                    {event.user_id ? (
-                                        <>{event.user_display_name ?? event.user_email}</>
-                                    ) : (
-                                        <span className="muted">guest</span>
-                                    )}
-                                </td>
-                                <td className="muted">
-                                    {event.guest_session_id ?? <span className="muted">—</span>}
-                                </td>
-                                <td className="muted">
-                                    {event.wrong_guess_count ?? <span className="muted">—</span>}
-                                </td>
-                                <td className="muted">
-                                    {fmtSeconds(event.time_to_complete_seconds)}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                    ))}
+                </tbody>
+            </AdminTable>
 
             <PaginationControls
                 basePath="/admin/completion-events"
@@ -184,6 +164,6 @@ export default async function AdminCompletionEventsPage({
                 page={page}
                 hasNextPage={hasNextPage}
             />
-        </PageShell>
+        </AdminShell>
     );
 }

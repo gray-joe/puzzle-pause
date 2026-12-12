@@ -18,7 +18,12 @@ test('chess puzzle shows turn banner and board', async ({ page }) => {
 
     await expect(puzzle.shell).toBeVisible();
     await expect(puzzle.question).toContainText('White to move, mate in 1');
-    await expect(page.getByTestId('chess-board')).toBeVisible();
+    const board = page.getByTestId('chess-board');
+    await expect(board).toBeVisible();
+    const boardWidth = await board.evaluate((element) => element.getBoundingClientRect().width);
+    const viewportWidth = await page.evaluate(() => innerWidth);
+    expect(boardWidth).toBeGreaterThan(viewportWidth * 0.7);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewportWidth);
     await expect(page.getByTestId('selected-move')).toContainText('Select a piece');
     await expect(puzzle.submitBtn).toBeDisabled();
 

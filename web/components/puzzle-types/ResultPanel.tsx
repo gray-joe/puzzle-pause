@@ -214,23 +214,16 @@ export default function ResultPanel({
     const SolutionView = SOLUTION_VIEWS[puzzle.puzzle_type];
 
     return (
-        <div style={{ marginTop: 24 }} data-testid="result-panel">
-            <div className="puzzle-box" style={{ flexDirection: 'column' }}>
-                <div
-                    style={{
-                        fontSize: gaveUp ? '2em' : '3em',
-                        color: 'var(--teal)',
-                        fontWeight: 'bold',
-                    }}
-                    data-testid="result-score"
-                >
-                    {gaveUp ? 'Gave up' : attempt.score}
-                </div>
-                {!gaveUp && <div className="muted">points</div>}
+        <div className="sage-result-answer" data-testid="result-panel">
+            <div className="sage-hero sage-result-score">
+                <strong data-testid="result-score">
+                    {gaveUp ? 'Gave up' : (attempt.score ?? 'Solved')}
+                </strong>
+                {!gaveUp && attempt.score != null && <span className="muted">points</span>}
                 {duration && (
-                    <div className="muted" data-testid="result-duration">
+                    <p className="muted" data-testid="result-duration">
                         {gaveUp ? 'Time spent' : 'Solved in'}: {duration}
-                    </div>
+                    </p>
                 )}
             </div>
             {SolutionView && answer ? (
@@ -259,9 +252,11 @@ export default function ResultPanel({
                         {gaveUp ? 'The groups were:' : 'Congratulations! The groups were:'}
                     </div>
                     {connectionsGroups.map((group, i) => (
-                        <div key={i} style={{ marginBottom: 4 }}>
-                            <span style={{ color: 'var(--teal)' }}>{group.category}:</span>{' '}
-                            {group.items.join(', ')}
+                        <div key={i} className="sage-connection-group sage-result-group">
+                            <div>
+                                <strong className="sage-solved">{group.category}</strong>
+                                <div className="sage-caption">{group.items.join(' · ')}</div>
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -351,27 +346,22 @@ export default function ResultPanel({
                 </div>
             )}
 
-            <button className="action-btn" onClick={share} data-testid="share-btn">
-                <span className="gt">&gt;</span>Share result
-            </button>
+            <div className="sage-actions">
+                <button className="sage-secondary" onClick={share} data-testid="share-btn">
+                    Share result
+                </button>
 
-            <button
-                className="action-btn"
-                onClick={openAnotherPuzzle}
-                disabled={anotherLoading}
-                data-testid="another-puzzle-btn"
-                style={{ display: 'flex', alignItems: 'center' }}
-            >
-                <span className="gt">&gt;</span>
-                <span>
-                    <span style={{ display: 'block', fontSize: '1.5em', fontWeight: 700 }}>
-                        {anotherLoading ? 'Finding one...' : 'Play another puzzle'}
-                    </span>
-                    <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>
-                        Jump to a random, uncompleted puzzle
-                    </span>
-                </span>
-            </button>
+                <button
+                    className="sage-primary"
+                    onClick={openAnotherPuzzle}
+                    disabled={anotherLoading}
+                    data-testid="another-puzzle-btn"
+                    aria-label="Play another puzzle, jump to a random, uncompleted puzzle"
+                >
+                    {anotherLoading ? 'Finding one…' : 'Play another puzzle'}{' '}
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
             {anotherError && (
                 <div className="muted" role="status" data-testid="another-puzzle-error">
                     {anotherError}

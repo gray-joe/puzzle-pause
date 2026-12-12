@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import { requireAdmin, getCookieHeader } from '@/lib/auth';
-import PageShell from '@/components/ui/PageShell';
+import AdminShell, { AdminTable } from '@/app/admin/AdminShell';
 
 export default async function AdminDashboardPage() {
     await requireAdmin();
@@ -9,12 +9,8 @@ export default async function AdminDashboardPage() {
     const stats = await api.admin.stats(cookieHeader);
 
     return (
-        <PageShell title="Admin" isAdmin isLoggedIn>
-            <h2>
-                <span className="gt">&gt;</span>Admin — Dashboard
-            </h2>
-
-            <table>
+        <AdminShell title="Admin — Dashboard">
+            <AdminTable label="Dashboard metrics">
                 <thead>
                     <tr>
                         <th>Metric</th>
@@ -47,7 +43,7 @@ export default async function AdminDashboardPage() {
                         <td>{stats.auth_completion_events}</td>
                     </tr>
                 </tbody>
-            </table>
-        </PageShell>
+            </AdminTable>
+        </AdminShell>
     );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
 
 const supportEmail = 'support@puzzlepause.app';
 const deletionSubject = encodeURIComponent('Puzzle Pause data deletion request');
@@ -15,10 +16,9 @@ export const metadata: Metadata = {
 
 export default function DataDeletionPage() {
     return (
-        <PageShell title="Data Deletion">
-            <main className="privacy-content">
-                <h1>Request Data Deletion</h1>
-
+        <PageShell sage variant="reading">
+            <SageHero title="Request Data Deletion" />
+            <article className="sage-reading">
                 <p>
                     You can request deletion of your Puzzle Pause account and associated personal
                     data at any time.
@@ -41,10 +41,9 @@ export default function DataDeletionPage() {
                 </p>
 
                 <a
-                    className="action-btn"
+                    className="sage-primary"
                     href={`mailto:${supportEmail}?subject=${deletionSubject}&body=${deletionBody}`}
                 >
-                    <span className="gt">&gt;</span>
                     Email deletion request
                 </a>
 
@@ -63,7 +62,7 @@ export default function DataDeletionPage() {
                 <p>
                     See the <Link href="/privacy">Privacy Policy</Link> for more information.
                 </p>
-            </main>
+            </article>
         </PageShell>
     );
 }

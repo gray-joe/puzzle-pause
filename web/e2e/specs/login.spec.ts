@@ -54,3 +54,18 @@ test('Invalid emails do not attempt to send a code', async ({ page }) => {
     await expect(login.verifyMeta).not.toBeVisible();
     await expect(login.error).not.toBeVisible();
 });
+
+test('Verification and change-email steps focus the current field', async ({ page }) => {
+    await page.route('**/api/auth/login', (route) => route.fulfill({ json: { message: 'Sent' } }));
+    const login = new LoginPage(page);
+    await login.goto();
+
+    const email = page.getByLabel('Email address');
+    await email.fill('edit@example.com');
+    await login.sendCodeBtn.click();
+    await expect(page.getByLabel('6-character code')).toBeFocused();
+    await page.getByRole('button', { name: 'Use a different email' }).click();
+
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue('edit@example.com');
+});

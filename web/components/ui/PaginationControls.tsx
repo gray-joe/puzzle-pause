@@ -12,34 +12,19 @@ export default function PaginationControls({ basePath, params, page, hasNextPage
     if (page <= 1 && !hasNextPage) return null;
 
     return (
-        <div
-            style={{
-                display: 'flex',
-                gap: 12,
-                justifyContent: 'space-between',
-                marginTop: 24,
-            }}
-        >
+        <nav className="sage-admin-pagination" aria-label="Pagination">
             {page > 1 ? (
-                <Link
-                    href={hrefWithPage(basePath, params, page - 1)}
-                    className="action-btn"
-                    style={{ width: 'auto' }}
-                >
-                    <span className="gt">&gt;</span>Previous
+                <Link href={hrefWithPage(basePath, params, page - 1)} className="sage-secondary">
+                    Previous
                 </Link>
             ) : (
                 <span />
             )}
             {hasNextPage && (
-                <Link
-                    href={hrefWithPage(basePath, params, page + 1)}
-                    className="action-btn"
-                    style={{ width: 'auto' }}
-                >
-                    <span className="gt">&gt;</span>Next
+                <Link href={hrefWithPage(basePath, params, page + 1)} className="sage-secondary">
+                    Next
                 </Link>
             )}
-        </div>
+        </nav>
     );
 }

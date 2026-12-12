@@ -6,7 +6,13 @@ Sudoku, Crossword and Codeword use hybrid autosave on both the daily page and ar
 
 Match Pairs saves matches, opening time, hints and wrong-guess penalties on this browser for guests and signed-in players, on both daily and archive pages. Drafts use the same owner/puzzle-scoped storage as grids, validate indices and unique partners before restoring, and are discarded when the question changes or the player solves/gives up. Guest drafts are not imported into accounts. Match drafts do **not** sync to accounts or other devices; the progress API remains grid-only. Blocked/full browser storage is reported without preventing play.
 
+**Reset board** replaces the saved matches with an empty board while retaining the opening time, hints, and wrong-guess penalties.
+
 Puzzle-specific **How to play** expands beside the board without navigation. Selection is announced, keyboard activation moves focus to the answers, and choosing an answer returns keyboard focus to the selected left item. A matched counter sits beside Submit Matches; all pairs are required before submission.
+
+## Word Ladder (web and mobile)
+
+The route, partially typed word and scoring metadata are saved on the device, scoped to the player and puzzle. The calendar offers **Resume puzzle** when it finds a local draft. Solving or giving up clears the draft.
 
 ## Player behaviour
 
@@ -27,7 +33,7 @@ Browser storage is not permanent: clearing site data removes local drafts, priva
 
 ## Implementation
 
-- `web/lib/usePuzzleProgress.ts`: draft validation, immediate local persistence (including device-only Match Pairs), debounced grid account sync, offline retries and explicit conflict resolution.
+- `web/lib/usePuzzleProgress.ts`: draft validation, immediate local persistence (including device-only Match Pairs and Word Ladder), debounced grid account sync, offline retries and explicit conflict resolution.
 - `web/components/puzzle-types/PuzzleShell.tsx`: loading/save status, conflict controls, completion cleanup and restored timer/penalty metadata.
 - Grid components accept initial entries and report each subsequent edit, including deletions.
 - Local storage key: `puzzle-progress:v1:<user ID or guest>:<puzzle ID>`. The versioned envelope contains the puzzle question, entries, timer/hint/incorrect-guess metadata, last server version and pending-sync flag.

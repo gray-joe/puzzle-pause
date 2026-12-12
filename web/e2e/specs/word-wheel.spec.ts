@@ -18,6 +18,13 @@ test('word wheel puzzle renders with both wheels and inputs', async ({ page }) =
     await expect(page.locator('svg text').filter({ hasText: '?' })).toHaveCount(4);
 
     await expect(page.getByTestId('submit-btn')).toBeVisible();
+
+    const startingPosition = page.getByRole('button', { name: /^Start at / }).first();
+    await startingPosition.press('Enter');
+    await expect(startingPosition).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Read anticlockwise' }).first().click();
+    await expect(page.getByRole('button', { name: 'Read clockwise' })).toBeVisible();
+    await expect(page.getByTestId('word-input-0')).toBeEmpty();
 });
 
 test('submitting a wrong answer shows feedback', async ({ page }) => {

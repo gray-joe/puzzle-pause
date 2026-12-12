@@ -20,7 +20,7 @@ test('ladder puzzle renders steps and blank inputs', async ({ page }) => {
     await expect(puzzle.submitBtn).toBeDisabled();
 });
 
-test('typing in a blank updates the preview', async ({ page }) => {
+test('typing fills an editable step directly in the ladder', async ({ page }) => {
     const puzzle = new PuzzlePage(page);
 
     await loginAs(page, 'ladder-user@example.com');
@@ -28,7 +28,7 @@ test('typing in a blank updates the preview', async ({ page }) => {
 
     await page.getByTestId('answer-input').nth(0).fill('darn');
 
-    await expect(puzzle.question).toContainText('darn');
+    await expect(puzzle.question.getByRole('textbox', { name: 'Step 2' })).toHaveValue('darn');
 });
 
 test('submit stays disabled until all blanks are filled', async ({ page }) => {

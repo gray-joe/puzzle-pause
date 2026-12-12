@@ -14,69 +14,49 @@ export default async function AccountPage() {
         .map((e) => e.trim().toLowerCase())
         .includes(account.email.toLowerCase());
 
+    const scores = [
+        ['Today', stats.today_score ?? '—', 'today'],
+        ['This week', stats.weekly_total, 'weekly'],
+        ['All time', stats.alltime_total, 'alltime'],
+        ['Average score', stats.average_score.toFixed(0), 'average'],
+    ] as const;
+
     return (
-        <PageShell isAdmin={isAdmin} isLoggedIn>
-            <div className="muted" style={{ marginBottom: 8 }}>
-                Your Stats
-            </div>
-
-            <table data-testid="stats-table">
-                <tbody>
-                    <tr>
-                        <td className="muted">Today</td>
-                        <td style={{ textAlign: 'right' }} data-testid="stat-today">
-                            {stats.today_score ?? '—'}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td className="muted">This week</td>
-                        <td style={{ textAlign: 'right' }} data-testid="stat-weekly">
-                            {stats.weekly_total}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td className="muted">All time</td>
-                        <td style={{ textAlign: 'right' }} data-testid="stat-alltime">
-                            {stats.alltime_total}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td className="muted">Average</td>
-                        <td style={{ textAlign: 'right' }} data-testid="stat-average">
-                            {stats.average_score.toFixed(0)}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td className="muted">Puzzles solved</td>
-                        <td style={{ textAlign: 'right' }} data-testid="stat-solved">
-                            {stats.puzzles_solved}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td className="muted">Streak</td>
-                        <td
-                            style={{
-                                textAlign: 'right',
-                                color: stats.streak > 0 ? 'var(--teal)' : undefined,
-                            }}
-                            data-testid="stat-streak"
-                        >
-                            {stats.streak > 0 ? `${stats.streak} days` : '0'}
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-            {stats.percentile !== null && (
-                <div
-                    style={{ color: 'var(--teal)', marginBottom: 16 }}
-                    data-testid="stat-percentile"
-                >
-                    Top {stats.percentile}% of players
-                </div>
-            )}
-
-            <AccountActions displayName={account.display_name ?? ''} email={account.email} />
+        <PageShell sage isAdmin={isAdmin} isLoggedIn>
+            <AccountActions displayName={account.display_name ?? ''} email={account.email}>
+                <section className="sage-section" aria-labelledby="account-progress">
+                    <h2 id="account-progress">Puzzle progress</h2>
+                    <dl className="sage-metrics">
+                        <div>
+                            <dt>Solved</dt>
+                            <dd data-testid="stat-solved">{stats.puzzles_solved}</dd>
+                        </div>
+                        <div>
+                            <dt>Current streak</dt>
+                            <dd data-testid="stat-streak">
+                                {stats.streak
+                                    ? `${stats.streak} ${stats.streak === 1 ? 'day' : 'days'}`
+                                    : '0'}
+                            </dd>
+                        </div>
+                    </dl>
+                    <table className="sage-score-table" data-testid="stats-table">
+                        <tbody>
+                            {scores.map(([label, value, key]) => (
+                                <tr key={key}>
+                                    <th scope="row">{label}</th>
+                                    <td data-testid={`stat-${key}`}>{value}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {stats.percentile !== null && (
+                        <p className="sage-solved" data-testid="stat-percentile">
+                            Top {stats.percentile}% of players
+                        </p>
+                    )}
+                </section>
+            </AccountActions>
         </PageShell>
     );
 }

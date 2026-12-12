@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { Puzzle } from '@/lib/api';
 import { parseQuestion } from './parseQuestion';
+import { PuzzleTextForm } from './PuzzleTextAnswer';
 
 interface Props {
     puzzle: Puzzle;
@@ -11,6 +11,8 @@ interface Props {
     loading: boolean;
     hint: string | null;
     hintsRevealed: number;
+    onHint: () => Promise<boolean>;
+    canRevealClue: boolean;
 }
 
 interface ClueRevealData {
@@ -25,17 +27,10 @@ export default function ClueRevealPuzzle({
     loading,
     hint,
     hintsRevealed,
+    onHint,
+    canRevealClue,
 }: Props) {
     const data = parseQuestion<ClueRevealData>(puzzle.question);
-    const [guess, setGuess] = useState('');
-
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        if (!guess.trim()) return;
-        onSubmit(guess.trim());
-        setGuess('');
-    }
-
     if (!data)
         return (
             <div className="error" data-testid="puzzle-question">
@@ -51,22 +46,22 @@ export default function ClueRevealPuzzle({
             <div
                 className="content-meta"
                 data-testid="puzzle-question"
-                style={{ marginBottom: 12, fontSize: '1.2rem', color: 'white' }}
+                style={{ marginBottom: 12, fontSize: '1.2rem', color: 'var(--text-bright)' }}
             >
                 {data.prompt}
             </div>
-            <div style={{ marginBottom: 12 }}>
+            <div className="sage-play-stack" aria-live="polite">
                 {allClues.map((clue, i) => (
                     <div
                         key={i}
-                        className="content-meta"
+                        className="sage-panel"
                         data-testid={`clue-${i}`}
                         style={{
                             marginBottom: 8,
                             padding: '8px 12px',
                             border: '1px solid var(--border)',
                             borderRadius: 4,
-                            color: 'white',
+                            color: 'var(--text-bright)',
                             fontSize: '0.95rem',
                         }}
                     >
@@ -76,34 +71,20 @@ export default function ClueRevealPuzzle({
                 ))}
             </div>
             {!solved && (
-                <form onSubmit={handleSubmit}>
-                    <div className="action-btn">
-                        <span className="gt">&gt;</span>
-                        <input
-                            type="text"
-                            value={guess}
-                            onChange={(e) => setGuess(e.target.value)}
-                            placeholder="Your answer..."
+                <div className="sage-section sage-play-stack">
+                    {canRevealClue && (
+                        <button
+                            type="button"
+                            className="sage-secondary"
+                            data-testid="hint-btn"
                             disabled={loading}
-                            autoFocus
-                            data-testid="answer-input"
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                width: 'calc(100% - 30px)',
-                            }}
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        className="action-btn"
-                        disabled={loading || !guess.trim()}
-                        data-testid="submit-btn"
-                    >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
-                    </button>
-                </form>
+                            onClick={() => void onHint()}
+                        >
+                            Reveal next clue (-10 pts)
+                        </button>
+                    )}
+                    <PuzzleTextForm loading={loading} onSubmit={onSubmit} />
+                </div>
             )}
         </>
     );

@@ -42,8 +42,9 @@ export default function CountdownPuzzle({
     loading,
 }: Props) {
     const data = parseQuestion<CountdownData>(puzzle.question);
-    const [tokens, setTokens] = useState<string[]>([]);
-    const [usedNumbers, setUsedNumbers] = useState<number[]>([]);
+    const [tiles, setTiles] = useState<{ token: string; numberIndex?: number }[]>([]);
+    const tokens = tiles.map((tile) => tile.token);
+    const usedNumbers = new Set(tiles.map((tile) => tile.numberIndex));
     const [totalPurchased, setTotalPurchased] = useState(false);
     const showTotal = totalPurchased || !!hint;
 
@@ -54,37 +55,21 @@ export default function CountdownPuzzle({
             </div>
         );
 
-    function addNumber(n: number, idx: number) {
-        if (usedNumbers.includes(idx)) return;
-        setTokens((prev) => [...prev, String(n)]);
-        setUsedNumbers((prev) => [...prev, idx]);
+    function addNumber(number: number, index: number) {
+        if (usedNumbers.has(index)) return;
+        setTiles((previous) => [...previous, { token: String(number), numberIndex: index }]);
     }
 
     function addOperator(op: string) {
-        setTokens((prev) => [...prev, op]);
+        setTiles((previous) => [...previous, { token: op }]);
     }
 
     function backspace() {
-        if (tokens.length === 0) return;
-        const last = tokens[tokens.length - 1];
-        // If last token is a number, free up its tile
-        const numIdx = data!.numbers.findIndex(
-            (n, i) => String(n) === last && usedNumbers.includes(i)
-        );
-        if (numIdx !== -1) {
-            setUsedNumbers((prev) => {
-                const copy = [...prev];
-                const pos = copy.lastIndexOf(numIdx);
-                if (pos !== -1) copy.splice(pos, 1);
-                return copy;
-            });
-        }
-        setTokens((prev) => prev.slice(0, -1));
+        setTiles((previous) => previous.slice(0, -1));
     }
 
     function clear() {
-        setTokens([]);
-        setUsedNumbers([]);
+        setTiles([]);
     }
 
     function handleSubmit() {
@@ -95,93 +80,56 @@ export default function CountdownPuzzle({
 
     const result = tokens.length > 0 ? evalExpression(tokens) : null;
 
-    const tileBase: React.CSSProperties = {
-        border: '2px solid var(--border)',
-        borderRadius: 6,
-        fontWeight: 'bold',
-        cursor: 'pointer',
-        background: 'var(--bg)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 0,
-        width: 56,
-        height: 56,
-        fontSize: '1.4em',
-    };
-
     return (
-        <>
-            <div className="content-meta" data-testid="puzzle-question">
+        <div className="sage-play-stack">
+            <div className="sage-puzzle-prompt" data-testid="puzzle-question">
                 {data.prompt}
             </div>
-
-            {/* Target */}
-            <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                <div
-                    data-testid="target-number"
-                    style={{
-                        display: 'inline-block',
-                        fontSize: '2.8em',
-                        fontWeight: 'bold',
-                        padding: '12px 40px',
-                        border: '3px solid var(--teal)',
-                        borderRadius: 8,
-                        color: 'var(--teal)',
-                        minWidth: 120,
-                    }}
-                >
-                    {data.target}
+            <div className="sage-panel sage-play-stack sage-countdown-display">
+                <div className="sage-between">
+                    <span>Target</span>
+                    <strong data-testid="target-number">{data.target}</strong>
                 </div>
+                {!solved && (
+                    <div
+                        className="sage-between sage-expression"
+                        data-testid="expression-display"
+                        aria-live="polite"
+                    >
+                        <span>
+                            {tokens.length
+                                ? tokens.join(' ')
+                                : 'Tap tiles to build your expression'}
+                        </span>
+                        {showTotal && result !== null && (
+                            <strong data-testid="expression-result">= {result}</strong>
+                        )}
+                    </div>
+                )}
             </div>
-
-            {/* Number tiles */}
-            <div
-                style={{
-                    display: 'flex',
-                    gap: 10,
-                    justifyContent: 'center',
-                    flexWrap: 'wrap',
-                    marginBottom: 10,
-                }}
-            >
-                {data.numbers.map((n, i) => {
-                    const used = usedNumbers.includes(i);
-                    return (
-                        <button
-                            key={i}
-                            data-testid={`number-tile-${i}`}
-                            onClick={() => addNumber(n, i)}
-                            disabled={solved || loading || used}
-                            style={{
-                                ...tileBase,
-                                opacity: used ? 0.35 : 1,
-                                cursor: used ? 'default' : 'pointer',
-                            }}
-                        >
-                            {n}
-                        </button>
-                    );
-                })}
-            </div>
-
-            {/* Operator and bracket tiles */}
-            <div
-                style={{
-                    display: 'flex',
-                    gap: 10,
-                    justifyContent: 'center',
-                    flexWrap: 'wrap',
-                    marginBottom: 16,
-                }}
-            >
-                {data.operators.map((op, i) => (
+            <div className="sage-tile-row" role="group" aria-label="Numbers">
+                {data.numbers.map((number, index) => (
                     <button
-                        key={i}
-                        data-testid={`operator-tile-${i}`}
+                        key={index}
+                        type="button"
+                        className="sage-secondary"
+                        data-testid={`number-tile-${index}`}
+                        onClick={() => addNumber(number, index)}
+                        disabled={solved || loading || usedNumbers.has(index)}
+                    >
+                        {number}
+                    </button>
+                ))}
+            </div>
+            <div className="sage-tile-row" role="group" aria-label="Operators">
+                {data.operators.map((op, index) => (
+                    <button
+                        key={index}
+                        type="button"
+                        className="sage-secondary"
+                        data-testid={`operator-tile-${index}`}
                         onClick={() => addOperator(op)}
                         disabled={solved || loading}
-                        style={{ ...tileBase }}
                     >
                         {op}
                     </button>
@@ -189,95 +137,60 @@ export default function CountdownPuzzle({
                 {['(', ')'].map((bracket) => (
                     <button
                         key={bracket}
+                        type="button"
+                        className="sage-secondary"
                         data-testid={`bracket-tile-${bracket}`}
                         onClick={() => addOperator(bracket)}
                         disabled={solved || loading}
-                        style={{ ...tileBase, color: 'var(--muted)' }}
                     >
                         {bracket}
                     </button>
                 ))}
             </div>
-
-            {/* Expression area */}
             {!solved && (
                 <>
-                    <div
-                        data-testid="expression-display"
-                        style={{
-                            minHeight: 48,
-                            border: '2px solid var(--border)',
-                            borderRadius: 6,
-                            padding: '8px 12px',
-                            fontSize: '1.2em',
-                            marginBottom: 8,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                        }}
-                    >
-                        <span style={{ color: tokens.length === 0 ? 'var(--muted)' : undefined }}>
-                            {tokens.length > 0
-                                ? tokens.join(' ')
-                                : 'Click tiles to build your expression…'}
-                        </span>
-                        {showTotal && result !== null && (
-                            <span
-                                data-testid="expression-result"
-                                style={{
-                                    color: 'var(--teal)',
-                                    fontWeight: 'bold',
-                                    whiteSpace: 'nowrap',
-                                }}
-                            >
-                                = {result}
-                            </span>
-                        )}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                    <div className="sage-actions">
                         <button
-                            className="action-btn"
+                            type="button"
+                            className="sage-secondary"
                             onClick={backspace}
-                            disabled={tokens.length === 0}
-                            style={{ flex: 1 }}
+                            disabled={loading || !tokens.length}
                         >
-                            <span className="gt">&gt;</span>Backspace
+                            Undo
                         </button>
                         <button
-                            className="action-btn"
+                            type="button"
+                            className="sage-secondary"
                             onClick={clear}
-                            disabled={tokens.length === 0}
-                            style={{ flex: 1 }}
+                            disabled={loading || !tokens.length}
                         >
-                            <span className="gt">&gt;</span>Clear
+                            Clear
                         </button>
-                        {!showTotal && (
-                            <button
-                                className="action-btn secondary"
-                                onClick={async () => {
-                                    if (await onHint()) setTotalPurchased(true);
-                                }}
-                                disabled={loading}
-                                data-testid="show-total-btn"
-                                style={{ flex: 1 }}
-                            >
-                                <span className="gt">&gt;</span>Show total
-                                <span className="muted"> (-10 pts)</span>
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            className="sage-primary"
+                            onClick={handleSubmit}
+                            disabled={loading || result === null}
+                            data-testid="submit-btn"
+                        >
+                            {loading ? 'Checking…' : 'Check expression'}
+                        </button>
                     </div>
-                    <button
-                        className="action-btn"
-                        onClick={handleSubmit}
-                        disabled={loading || result === null}
-                        data-testid="submit-btn"
-                    >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
-                    </button>
+                    {!showTotal && (
+                        <button
+                            type="button"
+                            className="sage-quiet"
+                            disabled={loading}
+                            data-testid="show-total-btn"
+                            onClick={async () => {
+                                if (await onHint()) setTotalPurchased(true);
+                            }}
+                        >
+                            Show total (-10 pts)
+                        </button>
+                    )}
                 </>
             )}
-        </>
+        </div>
     );
 }

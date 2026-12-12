@@ -58,7 +58,11 @@ function renderMarkdown(markdown: string): ReactNode[] {
         if (line.startsWith('# ')) {
             flushParagraph();
             flushList();
-            blocks.push(<h1 key={`h1-${blocks.length}`}>{renderInline(line.slice(2))}</h1>);
+            blocks.push(
+                <header className="sage-hero" key={`h1-${blocks.length}`}>
+                    <h1>{renderInline(line.slice(2))}</h1>
+                </header>
+            );
             continue;
         }
 
@@ -88,8 +92,10 @@ export default function PrivacyPage() {
     const privacyMarkdown = readFileSync(PRIVACY_PATH, 'utf8');
 
     return (
-        <PageShell title="Privacy">
-            <main className="privacy-content">{renderMarkdown(privacyMarkdown)}</main>
+        <PageShell sage variant="reading">
+            <article className="sage-reading sage-policy">
+                {renderMarkdown(privacyMarkdown)}
+            </article>
         </PageShell>
     );
 }

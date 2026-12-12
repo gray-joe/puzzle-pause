@@ -128,104 +128,161 @@ export default function CodewordPuzzle({
                 {data.prompt}
             </div>
 
-            <div
-                style={{ ...gridStyle(cols), border: 'none', background: 'var(--bg)' }}
-                data-testid="codeword-grid"
-            >
-                {flat.map((code, i) => {
-                    if (!code) {
+            <div className="sage-grid-scroll">
+                <div
+                    style={{
+                        ...gridStyle(cols),
+                        minWidth: cols * 26,
+                        border: 'none',
+                        background: 'var(--bg)',
+                    }}
+                    data-testid="codeword-grid"
+                >
+                    {flat.map((code, i) => {
+                        if (!code) {
+                            return (
+                                <div
+                                    key={i}
+                                    style={{
+                                        aspectRatio: '1',
+                                        minWidth: 0,
+                                        background: 'var(--bg)',
+                                    }}
+                                />
+                            );
+                        }
                         return (
                             <div
                                 key={i}
-                                style={{ aspectRatio: '1', minWidth: 0, background: 'var(--bg)' }}
-                            />
-                        );
-                    }
-                    return (
-                        <div
-                            key={i}
-                            style={{
-                                ...cellStyle(false, 'var(--bg)'),
-                                minWidth: 0,
-                                minHeight: 0,
-                                boxSizing: 'border-box',
-                                border: '1px solid rgba(78,204,163,0.5)',
-                                backgroundColor: errors.includes(i)
-                                    ? 'rgba(220,53,69,0.25)'
-                                    : i === active
-                                      ? 'rgba(78,204,163,0.3)'
-                                      : code === activeCode
-                                        ? 'rgba(78,204,163,0.12)'
-                                        : 'var(--bg)',
-                                boxShadow: i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
-                            }}
-                        >
-                            <CellNumber number={code} />
-                            <input
-                                ref={(el) => {
-                                    inputs.current[i] = el;
-                                }}
-                                value={letters[code] ?? ''}
-                                onChange={(e) => handleChange(i, e.target.value)}
-                                onKeyDown={(e) => {
-                                    handleArrow(e, i);
-                                    handleKeyDown(e, i);
-                                }}
-                                onFocus={() => setActive(i)}
-                                disabled={disabled}
-                                readOnly={isGiven(code)}
-                                aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}, code ${code}`}
-                                aria-invalid={errors.includes(i)}
-                                data-testid={`codeword-cell-${i}`}
-                                autoComplete="off"
-                                autoCapitalize="characters"
-                                spellCheck={false}
                                 style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    width: '100%',
+                                    ...cellStyle(false, 'var(--bg)'),
                                     minWidth: 0,
-                                    height: '100%',
                                     minHeight: 0,
                                     boxSizing: 'border-box',
-                                    background: 'transparent',
-                                    border: 'none',
-                                    textAlign: 'center',
-                                    fontSize: '1.1em',
-                                    textTransform: 'uppercase',
-                                    caretColor: 'transparent',
-                                    padding: 0,
-                                    fontWeight: isGiven(code) ? 'bold' : undefined,
-                                    color: isGiven(code) ? 'inherit' : 'var(--teal)',
+                                    border: '1px solid rgba(78,204,163,0.5)',
+                                    backgroundColor: errors.includes(i)
+                                        ? 'rgba(220,53,69,0.25)'
+                                        : i === active
+                                          ? 'rgba(78,204,163,0.3)'
+                                          : code === activeCode
+                                            ? 'rgba(78,204,163,0.12)'
+                                            : 'var(--bg)',
+                                    boxShadow:
+                                        i === active ? 'inset 0 0 0 2px var(--teal)' : undefined,
                                 }}
-                            />
-                        </div>
-                    );
-                })}
+                            >
+                                <CellNumber number={code} />
+                                <input
+                                    ref={(el) => {
+                                        inputs.current[i] = el;
+                                    }}
+                                    value={letters[code] ?? ''}
+                                    onChange={(e) => handleChange(i, e.target.value)}
+                                    onKeyDown={(e) => {
+                                        handleArrow(e, i);
+                                        handleKeyDown(e, i);
+                                    }}
+                                    onFocus={() => setActive(i)}
+                                    disabled={disabled}
+                                    readOnly={isGiven(code)}
+                                    aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}, code ${code}`}
+                                    aria-invalid={errors.includes(i)}
+                                    data-testid={`codeword-cell-${i}`}
+                                    inputMode="none"
+                                    autoComplete="off"
+                                    autoCapitalize="characters"
+                                    spellCheck={false}
+                                    style={{
+                                        position: 'absolute',
+                                        inset: 0,
+                                        width: '100%',
+                                        minWidth: 0,
+                                        height: '100%',
+                                        minHeight: 0,
+                                        boxSizing: 'border-box',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        textAlign: 'center',
+                                        fontSize: '1.1em',
+                                        textTransform: 'uppercase',
+                                        caretColor: 'transparent',
+                                        padding: 0,
+                                        fontWeight: isGiven(code) ? 'bold' : undefined,
+                                        color: isGiven(code) ? 'inherit' : 'var(--teal)',
+                                    }}
+                                />
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+            <div className="sage-panel sage-play-stack sage-code-key" data-testid="codeword-key">
+                <div className="sage-tile-row" role="group" aria-label="Select a code">
+                    {codes.map((code) => (
+                        <button
+                            key={code}
+                            type="button"
+                            className="sage-secondary"
+                            data-testid={`codeword-key-${code}`}
+                            aria-pressed={activeCode === code}
+                            aria-label={`Code ${code}, ${isGiven(code) ? 'given ' : ''}${letters[code] ?? 'unassigned'}`}
+                            disabled={disabled}
+                            onClick={() => {
+                                const cell = flat.indexOf(code);
+                                setActive(cell);
+                                inputs.current[cell]?.scrollIntoView?.({
+                                    block: 'nearest',
+                                    inline: 'nearest',
+                                });
+                            }}
+                        >
+                            {code} {letters[code] ?? '·'}
+                        </button>
+                    ))}
+                </div>
+                <p className="sage-caption" role="status">
+                    {activeCode
+                        ? `Code ${activeCode}: ${letters[activeCode] ?? 'unassigned'}${isGiven(activeCode) ? ' (given)' : ''}`
+                        : 'Select a square or code to assign a letter.'}
+                </p>
+                <p data-testid="codeword-unused" className="sage-caption">
+                    Unused letters: {unused.join(' ') || 'None'}
+                </p>
+                {!solved && (
+                    <div className="sage-tile-row" role="group" aria-label="Assign a letter">
+                        {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => (
+                            <button
+                                key={letter}
+                                className="sage-secondary"
+                                type="button"
+                                disabled={
+                                    disabled ||
+                                    !activeCode ||
+                                    isGiven(activeCode) ||
+                                    (!unused.includes(letter) && letters[activeCode] !== letter)
+                                }
+                                onClick={() => setLetter(activeCode, letter)}
+                            >
+                                {letter}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            className="sage-secondary"
+                            disabled={
+                                disabled ||
+                                !activeCode ||
+                                isGiven(activeCode) ||
+                                !letters[activeCode]
+                            }
+                            onClick={() => setLetter(activeCode, '')}
+                        >
+                            Erase
+                        </button>
+                    </div>
+                )}
             </div>
 
-            <div
-                style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}
-                data-testid="codeword-key"
-            >
-                {codes.map((code) => (
-                    <span
-                        key={code}
-                        data-testid={`codeword-key-${code}`}
-                        style={{
-                            minWidth: 40,
-                            padding: '2px 6px',
-                            textAlign: 'center',
-                            border: '1px solid var(--border)',
-                            fontWeight: code === activeCode ? 'bold' : undefined,
-                        }}
-                    >
-                        {code} {letters[code] ?? '·'}
-                    </span>
-                ))}
-            </div>
-
-            <p data-testid="codeword-unused">Unused letters: {unused.join(' ') || 'None'}</p>
             {errors.length > 0 && (
                 <p role="status">Highlighted words or code assignments need another look.</p>
             )}
@@ -233,11 +290,10 @@ export default function CodewordPuzzle({
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !complete}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

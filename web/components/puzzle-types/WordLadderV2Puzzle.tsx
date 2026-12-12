@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AttemptResult, Puzzle } from '@/lib/api';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AttemptResult, Puzzle, ProgressEntries } from '@/lib/api';
 
 interface Props {
     puzzle: Puzzle;
     solved: boolean;
     onSubmit: (guess: string) => Promise<AttemptResult | undefined>;
     loading: boolean;
+    initialEntries?: ProgressEntries | null;
+    onProgress?: (entries: ProgressEntries) => void;
 }
 
 type Row = { id: number; word: string };
@@ -62,15 +64,39 @@ function letterHints(word: string, target: string, wordLength: number): (LetterH
     return hints;
 }
 
-export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }: Props) {
+function restoreRows(entries?: ProgressEntries | null): Row[] {
+    return (Array.isArray(entries) && entries.length ? entries : ['']).map((word, id) => ({
+        word,
+        id,
+    }));
+}
+
+export default function WordLadderV2Puzzle({
+    puzzle,
+    solved,
+    onSubmit,
+    loading,
+    initialEntries,
+    onProgress,
+}: Props) {
     const endpoints = parseEndpoints(puzzle.question);
-    const [rows, setRows] = useState<Row[]>([{ id: 0, word: '' }]);
-    const [nextId, setNextId] = useState(1);
+    const [rows, setRows] = useState<Row[]>(() => restoreRows(initialEntries));
+    const [nextId, setNextId] = useState(() => rows.length);
+    const inputs = useRef(new Map<number, HTMLInputElement>());
+    const focusRow = useRef<number | null>(null);
+    const descriptionId = useId();
 
     useEffect(() => {
-        setRows([{ id: 0, word: '' }]);
-        setNextId(1);
-    }, [puzzle.id]);
+        if (focusRow.current === null) return;
+        inputs.current.get(focusRow.current)?.focus();
+        focusRow.current = null;
+    }, [rows]);
+
+    useEffect(() => {
+        const restored = restoreRows(initialEntries);
+        setRows(restored);
+        setNextId(restored.length);
+    }, [puzzle.id, initialEntries]);
 
     if (!endpoints || endpoints[0].length !== endpoints[1].length) {
         return (
@@ -82,26 +108,49 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
 
     const [start, end] = endpoints;
     const wordLength = start.length;
+    const statuses = rows.map((row, index) =>
+        stepStatus(row.word, index === 0 ? start : rows[index - 1].word, wordLength)
+    );
+    const lastWord = rows[rows.length - 1].word;
+    // The backend ignores one redundant destination row, but still requires an intermediate word.
+    const finalStatus =
+        lastWord === end && rows.length > 1 ? 'valid' : stepStatus(end, lastWord, wordLength);
+    const finalMessage =
+        lastWord === end
+            ? 'Add an intermediate word before the destination.'
+            : `Last word must change exactly one letter to ${end.toUpperCase()}.`;
+    const canSubmit = statuses.every((status) => status === 'valid') && finalStatus === 'valid';
+
+    function changeRows(next: Row[]) {
+        setRows(next);
+        onProgress?.(next.map(({ word }) => word));
+    }
 
     function updateWord(id: number, value: string) {
         const word = value
             .replace(/[^a-z]/gi, '')
             .slice(0, wordLength)
             .toLowerCase();
-        setRows((current) => current.map((row) => (row.id === id ? { ...row, word } : row)));
+        changeRows(rows.map((row) => (row.id === id ? { ...row, word } : row)));
     }
 
     function addRow(afterIndex: number) {
-        setRows((current) => [
-            ...current.slice(0, afterIndex + 1),
+        if (loading || solved) return;
+        focusRow.current = nextId;
+        changeRows([
+            ...rows.slice(0, afterIndex + 1),
             { id: nextId, word: '' },
-            ...current.slice(afterIndex + 1),
+            ...rows.slice(afterIndex + 1),
         ]);
         setNextId((id) => id + 1);
     }
 
     function removeRow(id: number) {
-        setRows((current) => current.filter((row) => row.id !== id));
+        if (loading || solved || rows.length === 1) return;
+        const remaining = rows.filter((row) => row.id !== id);
+        const index = rows.findIndex((row) => row.id === id);
+        focusRow.current = remaining[Math.min(index, remaining.length - 1)].id;
+        changeRows(remaining);
     }
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
@@ -112,26 +161,27 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
 
     async function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
+        if (loading || solved || !canSubmit) return;
         await onSubmit(rows.map((row) => row.word).join(', '));
     }
-
-    const complete = rows.every((row) => row.word.length === wordLength);
 
     return (
         <>
             <div
-                className="puzzle-box"
+                className="sage-panel sage-ladder"
                 data-testid="puzzle-question"
-                style={{ flexDirection: 'column', gap: 10 }}
+                style={{ '--ladder-length': wordLength } as React.CSSProperties}
             >
                 <WordRow word={start} label="Start" />
                 {rows.map((row, index) => {
-                    const prevWord = index === 0 ? start : rows[index - 1].word;
-                    const status = stepStatus(row.word, prevWord, wordLength);
+                    const status = statuses[index];
                     const hints = letterHints(row.word, end, wordLength);
                     return (
                         <div key={row.id} className="ladder-grid-row-wrap">
                             <div className="ladder-grid-row">
+                                <span className="sage-ladder-label" aria-hidden="true">
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
                                 <div className="ladder-grid">
                                     <div
                                         className={`ladder-grid-boxes ladder-grid-boxes--${status}`}
@@ -158,7 +208,28 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
                                     </div>
                                     <input
                                         className="ladder-grid-input"
+                                        ref={(input) => {
+                                            if (input) inputs.current.set(row.id, input);
+                                            else inputs.current.delete(row.id);
+                                        }}
                                         value={row.word}
+                                        aria-invalid={
+                                            status === 'invalid' ||
+                                            (index === rows.length - 1 && finalStatus === 'invalid')
+                                        }
+                                        aria-describedby={
+                                            [
+                                                status === 'invalid'
+                                                    ? `${descriptionId}-row-${row.id}`
+                                                    : '',
+                                                index === rows.length - 1 &&
+                                                finalStatus === 'invalid'
+                                                    ? `${descriptionId}-final`
+                                                    : '',
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' ') || undefined
+                                        }
                                         onChange={(event) => updateWord(row.id, event.target.value)}
                                         onKeyDown={(event) => handleKeyDown(event, index)}
                                         aria-label={`Ladder word ${index + 1}`}
@@ -169,35 +240,38 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
                                         spellCheck={false}
                                     />
                                 </div>
-                                <button
-                                    type="button"
-                                    className="action-btn"
-                                    onClick={() => addRow(index)}
-                                    disabled={loading || solved}
-                                    aria-label={`Add word after row ${index + 1}`}
-                                    data-testid="add-ladder-row"
-                                    style={{ width: 'auto', padding: '4px 10px' }}
-                                >
-                                    +
-                                </button>
-                                {rows.length > 1 && (
-                                    <button
-                                        type="button"
-                                        className="action-btn"
-                                        onClick={() => removeRow(row.id)}
-                                        disabled={loading || solved}
-                                        aria-label={`Remove word ${index + 1}`}
-                                        data-testid="remove-ladder-row"
-                                        style={{ width: 'auto', padding: '4px 10px' }}
-                                    >
-                                        −
-                                    </button>
-                                )}
+                                <div className="ladder-grid-actions">
+                                    {index < rows.length - 1 && (
+                                        <button
+                                            type="button"
+                                            className="sage-quiet sage-ladder-insert"
+                                            onClick={() => addRow(index)}
+                                            disabled={loading || solved}
+                                            aria-label={`Add word after row ${index + 1}`}
+                                            data-testid="add-ladder-row"
+                                        >
+                                            <span className="sr-only">Add word</span>
+                                        </button>
+                                    )}
+                                    {rows.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="sage-quiet sage-ladder-remove"
+                                            onClick={() => removeRow(row.id)}
+                                            disabled={loading || solved}
+                                            aria-label={`Remove word ${index + 1}`}
+                                            data-testid="remove-ladder-row"
+                                        >
+                                            −
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                             {status === 'invalid' && (
                                 <div
                                     className="ladder-grid-hint ladder-grid-hint--error"
                                     data-testid={`ladder-v2-hint-${index}`}
+                                    id={`${descriptionId}-row-${row.id}`}
                                 >
                                     Must change exactly one letter from the word above
                                 </div>
@@ -205,21 +279,41 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
                         </div>
                     );
                 })}
-                <WordRow word={end} label="End" />
-                <div className="muted" style={{ fontSize: '0.9em' }}>
-                    Change one letter at a time. Every row must be an English word.
+                <button
+                    type="button"
+                    className="sage-quiet sage-ladder-add"
+                    onClick={() => addRow(rows.length - 1)}
+                    disabled={loading || solved}
+                    aria-label={`Add word after row ${rows.length}`}
+                    data-testid="add-ladder-row"
+                >
+                    Add word
+                </button>
+                <WordRow word={end} label="End" status={finalStatus} />
+                <div
+                    role="status"
+                    className="ladder-grid-hint ladder-grid-hint--error"
+                    id={`${descriptionId}-final`}
+                    data-testid="ladder-v2-final-hint"
+                >
+                    {finalStatus === 'invalid' ? finalMessage : ''}
                 </div>
+                <p className="sage-board-status sage-ladder-status">
+                    {canSubmit
+                        ? 'Ready to check'
+                        : `${rows.filter(({ word }) => word.length === wordLength).length} words entered`}
+                </p>
             </div>
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
-                        disabled={loading || !complete}
+                        className="sage-primary sage-full sage-puzzle-submit"
+                        disabled={loading || !canSubmit}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
+                        {loading ? 'Checking…' : 'Check ladder'}
+                        <span aria-hidden="true">→</span>
                     </button>
                 </form>
             )}
@@ -227,18 +321,30 @@ export default function WordLadderV2Puzzle({ puzzle, solved, onSubmit, loading }
     );
 }
 
-function WordRow({ word, label }: { word: string; label: string }) {
+function WordRow({
+    word,
+    label,
+    status = 'pending',
+}: {
+    word: string;
+    label: string;
+    status?: StepStatus;
+}) {
     return (
-        <div style={{ textAlign: 'center' }}>
-            <div className="muted" style={{ fontSize: '0.8em', marginBottom: 5 }}>
-                {label}
-            </div>
-            <div className="ladder-grid-boxes" style={{ justifyContent: 'center' }}>
-                {word.split('').map((letter, index) => (
-                    <div key={index} className="ladder-grid-box ladder-grid-box--fixed">
-                        {letter.toUpperCase()}
-                    </div>
-                ))}
+        <div className="ladder-grid-row">
+            <span className="sage-ladder-label">{label === 'End' ? 'Goal' : label}</span>
+            <div className="ladder-fixed">
+                <div
+                    className={`ladder-grid-boxes ladder-grid-boxes--${status}`}
+                    data-testid={`ladder-v2-${label.toLowerCase()}`}
+                    data-step-status={status}
+                >
+                    {word.split('').map((letter, index) => (
+                        <div key={index} className="ladder-grid-box ladder-grid-box--fixed">
+                            {letter.toUpperCase()}
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
     );

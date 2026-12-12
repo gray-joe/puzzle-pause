@@ -210,7 +210,12 @@ test.describe('Admin completion events', () => {
 
     test('Admin can filter seeded guest daily math completion events', async ({ page }) => {
         await loginAs(page, ADMIN_EMAIL);
-        await page.goto('/admin/completion-events?actor=guest&source=daily&puzzle_type=math');
+        await page.goto('/admin/completion-events');
+        const filters = page.getByRole('form', { name: 'Filter completion events' });
+        await filters.getByLabel('Actor').selectOption('guest');
+        await filters.getByLabel('Source').selectOption('daily');
+        await filters.getByLabel('Puzzle type').fill('math');
+        await filters.getByRole('button', { name: 'Apply filters' }).click();
 
         const row = page.locator('tbody tr', { hasText: 'dev-guest-simple-addition' });
         await expect(row).toBeVisible();

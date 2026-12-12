@@ -5,10 +5,10 @@ import type { PuzzleProgress, ProgressEntries } from '../../lib/api';
 
 // Copy only cookies, never localStorage: this is a separate device, not another tab.
 const test = base.extend<{ newDevice: (source: Page) => Promise<Page> }>({
-    newDevice: async ({ browser, baseURL }, use) => {
+    newDevice: async ({ browser, baseURL }, runFixture) => {
         const contexts: BrowserContext[] = [];
         try {
-            await use(async (source) => {
+            await runFixture(async (source) => {
                 const { cookies } = await source.context().storageState();
                 const context = await browser.newContext({
                     baseURL,
@@ -294,6 +294,7 @@ for (const completion of ['solve', 'give up'] as const) {
             await page.getByTestId('submit-btn').click();
         } else {
             await page.getByTestId('give-up-btn').click();
+            await page.getByTestId('confirm-give-up-btn').click();
         }
         await expect(page.getByTestId('result-panel')).toBeVisible();
         await expect.poll(() => localDraft(page, codeword.id, userId)).toBeNull();

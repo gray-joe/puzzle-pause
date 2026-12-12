@@ -25,10 +25,10 @@ test('choice puzzle renders prompt and labelled options', async ({ page }) => {
     await expect(options.nth(3)).toContainText('D');
     await expect(options.nth(3)).toContainText('Mars');
 
-    await expect(puzzle.submitBtn).not.toBeVisible();
+    await expect(puzzle.submitBtn).toBeDisabled();
 });
 
-test('clicking a wrong option submits immediately and shows feedback', async ({ page }) => {
+test('selection only submits after checking', async ({ page }) => {
     const puzzle = new PuzzlePage(page);
 
     await loginAs(page, 'choice-user@example.com');
@@ -36,6 +36,12 @@ test('clicking a wrong option submits immediately and shows feedback', async ({ 
 
     await page.getByRole('button', { name: /Saturn/ }).click();
 
+    await expect(page.getByRole('button', { name: /Saturn/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await expect(puzzle.feedback).toHaveCount(0);
+    await puzzle.submitBtn.click();
     await puzzle.expectFeedback('Wrong');
 });
 
@@ -46,6 +52,7 @@ test('options remain enabled after a wrong answer', async ({ page }) => {
     await page.goto('/archive/17');
 
     await page.getByRole('button', { name: /Saturn/ }).click();
+    await puzzle.submitBtn.click();
     await puzzle.expectFeedback('Wrong');
 
     await expect(page.getByRole('button', { name: /Jupiter/ })).toBeEnabled();
@@ -73,7 +80,8 @@ test('clicking the correct option solves the puzzle', async ({ page }) => {
 
     await page.getByRole('button', { name: /Jupiter/ }).click();
 
+    await page.getByTestId('submit-btn').click();
     await result.expectVisible();
     await expect(result.score).not.toHaveText('0');
-    await expect(page.locator('.choice-option')).not.toBeVisible();
+    await expect(page.locator('.choice-option')).toHaveCount(0);
 });

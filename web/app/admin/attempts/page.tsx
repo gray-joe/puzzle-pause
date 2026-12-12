@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { requireAdmin, getCookieHeader } from '@/lib/auth';
 import { pageFromSearchParams, PageSearchParams } from '@/lib/pagination';
-import PageShell from '@/components/ui/PageShell';
+import AdminShell, { AdminTable } from '@/app/admin/AdminShell';
 import PaginationControls from '@/components/ui/PaginationControls';
 
 const ADMIN_PAGE_SIZE = 50;
@@ -32,12 +32,8 @@ export default async function AdminAttemptsPage({
     const lastAttemptNumber = offset + visibleAttempts.length;
 
     return (
-        <PageShell title="Admin" isAdmin isLoggedIn>
-            <h2>
-                <span className="gt">&gt;</span>Admin — Attempts
-            </h2>
-
-            <p className="muted" style={{ marginBottom: 16 }}>
+        <AdminShell title="Admin — Attempts">
+            <p className="sage-admin-range">
                 {visibleAttempts.length > 0
                     ? `Showing attempts ${firstAttemptNumber}-${lastAttemptNumber}`
                     : page === 1
@@ -45,55 +41,56 @@ export default async function AdminAttemptsPage({
                       : 'No attempts on this page.'}
             </p>
 
-            <div className="admin-wide-table">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>User</th>
-                            <th>Puzzle</th>
-                            <th>Type</th>
-                            <th>Opened</th>
-                            <th>Completed</th>
-                            <th>Solved</th>
-                            <th>Score</th>
-                            <th>Wrong</th>
-                            <th>Hint</th>
-                            <th></th>
+            <AdminTable label="Attempts">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Puzzle</th>
+                        <th>Type</th>
+                        <th>Opened</th>
+                        <th>Completed</th>
+                        <th>Solved</th>
+                        <th>Score</th>
+                        <th>Wrong</th>
+                        <th>Hint</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {visibleAttempts.map((a) => (
+                        <tr key={a.id}>
+                            <td className="muted">{a.id}</td>
+                            <td>{a.user_display_name ?? a.user_email}</td>
+                            <td>
+                                <span style={{ color: 'var(--teal)' }}>{a.puzzle_date}</span>{' '}
+                                <span className="muted">{a.puzzle_name}</span>
+                            </td>
+                            <td className="muted">{a.puzzle_type}</td>
+                            <td className="muted">{fmt(a.opened_at)}</td>
+                            <td className="muted">{fmt(a.completed_at)}</td>
+                            <td>
+                                {a.solved ? (
+                                    <span className="success">yes</span>
+                                ) : (
+                                    <span className="muted">no</span>
+                                )}
+                            </td>
+                            <td>{a.score ?? <span className="muted">—</span>}</td>
+                            <td className="muted">{a.incorrect_guesses}</td>
+                            <td>{a.hint_used ? <span className="muted">yes</span> : 'no'}</td>
+                            <td>
+                                <Link
+                                    href={`/admin/attempts/${a.id}`}
+                                    className="sage-admin-row-action"
+                                >
+                                    edit
+                                </Link>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {visibleAttempts.map((a) => (
-                            <tr key={a.id}>
-                                <td className="muted">{a.id}</td>
-                                <td>{a.user_display_name ?? a.user_email}</td>
-                                <td>
-                                    <span style={{ color: 'var(--teal)' }}>{a.puzzle_date}</span>{' '}
-                                    <span className="muted">{a.puzzle_name}</span>
-                                </td>
-                                <td className="muted">{a.puzzle_type}</td>
-                                <td className="muted">{fmt(a.opened_at)}</td>
-                                <td className="muted">{fmt(a.completed_at)}</td>
-                                <td>
-                                    {a.solved ? (
-                                        <span className="success">yes</span>
-                                    ) : (
-                                        <span className="muted">no</span>
-                                    )}
-                                </td>
-                                <td>{a.score ?? <span className="muted">—</span>}</td>
-                                <td className="muted">{a.incorrect_guesses}</td>
-                                <td>{a.hint_used ? <span className="muted">yes</span> : 'no'}</td>
-                                <td>
-                                    <Link href={`/admin/attempts/${a.id}`} className="back-link">
-                                        <span className="gt">&gt;</span>edit
-                                    </Link>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                    ))}
+                </tbody>
+            </AdminTable>
 
             <PaginationControls
                 basePath="/admin/attempts"
@@ -101,6 +98,6 @@ export default async function AdminAttemptsPage({
                 page={page}
                 hasNextPage={hasNextPage}
             />
-        </PageShell>
+        </AdminShell>
     );
 }

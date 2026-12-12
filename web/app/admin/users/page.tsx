@@ -1,7 +1,7 @@
 import { api } from '@/lib/api';
 import { requireAdmin, getCookieHeader } from '@/lib/auth';
 import { pageFromSearchParams, PageSearchParams } from '@/lib/pagination';
-import PageShell from '@/components/ui/PageShell';
+import AdminShell, { AdminTable } from '@/app/admin/AdminShell';
 import PaginationControls from '@/components/ui/PaginationControls';
 
 const ADMIN_PAGE_SIZE = 50;
@@ -26,12 +26,8 @@ export default async function AdminUsersPage({
     const lastUserNumber = offset + visibleUsers.length;
 
     return (
-        <PageShell title="Admin" isAdmin isLoggedIn>
-            <h2>
-                <span className="gt">&gt;</span>Admin — Users
-            </h2>
-
-            <p className="muted" style={{ marginBottom: 16 }}>
+        <AdminShell title="Admin — Users">
+            <p className="sage-admin-range">
                 {visibleUsers.length > 0
                     ? `Showing users ${firstUserNumber}-${lastUserNumber}`
                     : page === 1
@@ -39,7 +35,7 @@ export default async function AdminUsersPage({
                       : 'No users on this page.'}
             </p>
 
-            <table>
+            <AdminTable label="Users">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -60,7 +56,7 @@ export default async function AdminUsersPage({
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </AdminTable>
 
             <PaginationControls
                 basePath="/admin/users"
@@ -68,6 +64,6 @@ export default async function AdminUsersPage({
                 page={page}
                 hasNextPage={hasNextPage}
             />
-        </PageShell>
+        </AdminShell>
     );
 }

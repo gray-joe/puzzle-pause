@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Puzzle } from '@/lib/api';
 import { parseQuestion } from './parseQuestion';
+import { PuzzleArtwork, PuzzlePhoto } from './PuzzleArtwork';
 
 interface Props {
     puzzle: Puzzle;
@@ -13,6 +14,7 @@ interface Props {
 interface ImageWordData {
     prompt: string;
     image_url: string;
+    alt?: string;
 }
 
 export default function ImageWordPuzzle({ puzzle, solved, onSubmit, loading }: Props) {
@@ -38,46 +40,31 @@ export default function ImageWordPuzzle({ puzzle, solved, onSubmit, loading }: P
             <div className="content-meta" data-testid="puzzle-question">
                 {data.prompt}
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-                src={data.image_url}
-                alt="puzzle image"
-                style={{
-                    width: '100%',
-                    display: 'block',
-                    borderRadius: 8,
-                    border: '2px solid var(--border)',
-                    aspectRatio: '4 / 3',
-                    objectFit: 'contain',
-                    marginBottom: 12,
-                }}
-            />
+            <PuzzleArtwork label="image">
+                <PuzzlePhoto src={data.image_url} alt={data.alt ?? 'Puzzle image'} />
+            </PuzzleArtwork>
             {!solved && (
-                <form onSubmit={handleSubmit}>
-                    <div className="action-btn">
-                        <span className="gt">&gt;</span>
+                <form
+                    className="sage-play-stack sage-answer-fields sage-section"
+                    onSubmit={handleSubmit}
+                >
+                    <label>
+                        Your answer
                         <input
                             type="text"
                             value={guess}
-                            onChange={(e) => setGuess(e.target.value)}
-                            placeholder="Your answer..."
+                            onChange={(event) => setGuess(event.target.value)}
                             disabled={loading}
-                            autoFocus
+                            autoComplete="off"
                             data-testid="answer-input"
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                width: 'calc(100% - 30px)',
-                            }}
                         />
-                    </div>
+                    </label>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !guess.trim()}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

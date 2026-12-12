@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
     DndContext,
     closestCenter,
@@ -83,12 +83,14 @@ function SortableItem({
                             background: 'none',
                             border: '1px solid var(--border)',
                             borderRadius: 4,
-                            padding: '2px 8px',
+                            padding: '4px 8px',
+                            minHeight: 36,
+                            minWidth: 44,
                             cursor: isFirst ? 'default' : 'pointer',
                             opacity: isFirst ? 0.3 : 1,
-                            color: 'var(--fg)',
+                            color: 'var(--text)',
                         }}
-                        aria-label="Move up"
+                        aria-label={`Move up: ${label}`}
                     >
                         ▲
                     </button>
@@ -100,12 +102,14 @@ function SortableItem({
                             background: 'none',
                             border: '1px solid var(--border)',
                             borderRadius: 4,
-                            padding: '2px 8px',
+                            padding: '4px 8px',
+                            minHeight: 36,
+                            minWidth: 44,
                             cursor: isLast ? 'default' : 'pointer',
                             opacity: isLast ? 0.3 : 1,
-                            color: 'var(--fg)',
+                            color: 'var(--text)',
                         }}
-                        aria-label="Move down"
+                        aria-label={`Move down: ${label}`}
                     >
                         ▼
                     </button>
@@ -116,6 +120,7 @@ function SortableItem({
 }
 
 export default function OrderPuzzle({ puzzle, solved, onSubmit, loading }: Props) {
+    const dragContextId = useId();
     const data = parseQuestion<OrderData>(puzzle.question);
     const [order, setOrder] = useState(() => data?.items.map((_, i) => String(i)) ?? []);
 
@@ -157,6 +162,7 @@ export default function OrderPuzzle({ puzzle, solved, onSubmit, loading }: Props
                 {data.prompt}
             </div>
             <DndContext
+                id={dragContextId}
                 collisionDetection={closestCenter}
                 onDragEnd={handleDragEnd}
                 sensors={sensors}
@@ -178,13 +184,12 @@ export default function OrderPuzzle({ puzzle, solved, onSubmit, loading }: Props
             </DndContext>
             {!solved && (
                 <button
-                    className="action-btn"
+                    className="sage-primary sage-full"
                     onClick={handleSubmit}
                     disabled={loading}
                     style={{ marginTop: 8 }}
                     data-testid="submit-btn"
                 >
-                    <span className="gt">&gt;</span>
                     {loading ? 'Checking...' : 'Submit Order'}
                 </button>
             )}

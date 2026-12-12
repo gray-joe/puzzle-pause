@@ -544,6 +544,23 @@ class TestAttempt:
         assert events[0].user_id is None
         assert events[0].guest_session_id is not None
 
+        refreshed = client.get("/api/puzzle/today").json()
+        assert refreshed["attempt"]["solved"] is True
+        assert refreshed["attempt"]["score"] == data["score"]
+        assert refreshed["answer"] == "hello"
+        assert refreshed["explanation"] == "The clue asks for a greeting."
+
+        retry = client.post(
+            "/api/puzzle/attempt", json={"puzzle_id": 1, "guess": "hello"}
+        ).json()
+        assert retry["score"] == data["score"]
+        assert db.query(PuzzleCompletionEvent).count() == 1
+
+        _, jwt = _make_user(db)
+        signed_in = client.get("/api/puzzle/today", cookies={"session": jwt}).json()
+        assert signed_in["attempt"]["solved"] is False
+        assert "answer" not in signed_in
+
     def test_guest_wrong_answer_creates_no_completion_event(self, client, db):
         _make_puzzle(db, answer="hello")
         resp = client.post(

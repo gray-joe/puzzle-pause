@@ -3,19 +3,52 @@ import { PuzzlePage } from '../pages/PuzzlePage';
 import { ResultPage } from '../pages/ResultPage';
 import { loginAs } from '../helpers/db';
 
+const imageFixture = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR9sAAAAASUVORK5CYII=',
+    'base64'
+);
+
 test.describe.configure({ mode: 'serial' });
 
 test('image-word puzzle renders with prompt and image', async ({ page }) => {
     const puzzle = new PuzzlePage(page);
 
     await loginAs(page, 'image-word-user@example.com');
+    await page.route('**/cube_puzzle.png?*', (route) =>
+        route.fulfill({
+            contentType: 'image/png',
+            body: imageFixture,
+        })
+    );
     await page.goto('/archive/26');
 
     await expect(puzzle.shell).toBeVisible();
     await expect(puzzle.question).toContainText('Which cube cannot be made from the net shown?');
-    await expect(page.locator('img[alt="puzzle image"]')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Puzzle image', exact: true })).toBeVisible();
     await expect(puzzle.answerInput).toBeVisible();
     await expect(puzzle.submitBtn).toBeVisible();
+
+    await page.getByRole('button', { name: 'Enlarge image' }).click();
+    const expandedImage = page.getByRole('dialog', { name: 'image', exact: true });
+    await expect(expandedImage.getByRole('img', { name: 'Puzzle image' })).toBeVisible();
+    await expandedImage.getByRole('button', { name: 'Close' }).click();
+    await expect(expandedImage).toHaveCount(0);
+});
+
+test('shows a retry action when the image fails', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/cube_puzzle.png?*', async (route) => {
+        requests += 1;
+        if (requests === 1) return route.abort();
+        return route.fulfill({
+            contentType: 'image/png',
+            body: imageFixture,
+        });
+    });
+    await page.goto('/archive/26');
+    await page.getByRole('button', { name: 'Retry image' }).click();
+    await expect.poll(() => requests).toBe(2);
+    await expect(page.getByRole('img', { name: 'Puzzle image', exact: true })).toBeVisible();
 });
 
 test('submit button is disabled until input has content', async ({ page }) => {

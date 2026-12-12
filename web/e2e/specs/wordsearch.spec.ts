@@ -13,7 +13,7 @@ test('wordsearch puzzle renders grid, find line, and answer input', async ({ pag
 
     await expect(puzzle.shell).toBeVisible();
 
-    await expect(page.getByTestId('puzzle-question')).toContainText('E A R T H');
+    await expect(page.getByRole('row', { name: /Row 3 column 1: E.*column 5: H/ })).toBeVisible();
 
     await expect(page.getByTestId('puzzle-question')).toContainText('Find: EARTH');
 

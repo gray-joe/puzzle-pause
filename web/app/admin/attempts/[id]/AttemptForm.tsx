@@ -54,15 +54,10 @@ export default function AttemptForm({ attempt }: Props) {
         }
     }
 
-    const fieldStyle = { marginBottom: 12 };
-    const labelStyle = { color: 'var(--muted)', display: 'block', marginBottom: 4 };
-
     return (
-        <form onSubmit={handleSubmit}>
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Solved
-                </label>
+        <form className="sage-panel sage-admin-editor sage-attempt-form" onSubmit={handleSubmit}>
+            <label>
+                Solved
                 <select
                     value={form.solved ? '1' : '0'}
                     onChange={(e) => set('solved', e.target.value === '1')}
@@ -70,36 +65,30 @@ export default function AttemptForm({ attempt }: Props) {
                     <option value="1">yes</option>
                     <option value="0">no</option>
                 </select>
-            </div>
+            </label>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Score
-                </label>
+            <label>
+                Score
                 <input
                     type="number"
                     value={form.score}
                     onChange={(e) => set('score', e.target.value)}
                     placeholder="—"
                 />
-            </div>
+            </label>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Wrong guesses
-                </label>
+            <label>
+                Wrong guesses
                 <input
                     type="number"
                     min={0}
                     value={form.incorrect_guesses}
                     onChange={(e) => set('incorrect_guesses', e.target.value)}
                 />
-            </div>
+            </label>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Hint used
-                </label>
+            <label>
+                Hint used
                 <select
                     value={form.hint_used ? '1' : '0'}
                     onChange={(e) => set('hint_used', e.target.value === '1')}
@@ -107,43 +96,33 @@ export default function AttemptForm({ attempt }: Props) {
                     <option value="0">no</option>
                     <option value="1">yes</option>
                 </select>
-            </div>
+            </label>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Opened at
-                </label>
+            <label>
+                Opened at
                 <input
                     type="datetime-local"
                     value={form.opened_at}
                     onChange={(e) => set('opened_at', e.target.value)}
                 />
-            </div>
+            </label>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Completed at
-                </label>
+            <label>
+                Completed at
                 <input
                     type="datetime-local"
                     value={form.completed_at}
                     onChange={(e) => set('completed_at', e.target.value)}
                 />
-            </div>
+            </label>
 
             {error && (
-                <div className="error" style={{ marginBottom: 12 }}>
+                <p className="error sage-editor-feedback" role="alert">
                     {error}
-                </div>
+                </p>
             )}
 
-            <button
-                type="submit"
-                className="action-btn"
-                disabled={loading}
-                style={{ marginTop: 8 }}
-            >
-                <span className="gt">&gt;</span>
+            <button type="submit" className="sage-primary sage-editor-submit" disabled={loading}>
                 {loading ? 'Saving...' : 'Save Changes'}
             </button>
         </form>

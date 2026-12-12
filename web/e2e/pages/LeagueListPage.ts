@@ -34,11 +34,15 @@ export class LeagueListPage {
     }
 
     async createLeague(name: string) {
+        if (!(await this.leagueNameInput.isVisible()))
+            await this.page.getByRole('button', { name: 'Create league', exact: true }).click();
         await this.leagueNameInput.fill(name);
         await this.leagueNameInput.press('Enter');
     }
 
     async joinLeague(code: string) {
+        if (!(await this.inviteCodeInput.isVisible()))
+            await this.page.getByRole('button', { name: 'Join league', exact: true }).click();
         await this.inviteCodeInput.fill(code);
         await this.inviteCodeInput.press('Enter');
     }

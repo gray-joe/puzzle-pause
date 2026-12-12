@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Puzzle } from '@/lib/api';
 import { parseQuestion } from './parseQuestion';
 import { CanvasData, CanvasScene } from './canvas';
+import { PuzzleArtwork } from './PuzzleArtwork';
 
 interface Props {
     puzzle: Puzzle;
@@ -36,34 +37,32 @@ export default function CanvasPuzzle({ puzzle, solved, onSubmit, loading }: Prop
                 {data.prompt}
             </div>
             <div style={{ marginBottom: 12 }} data-testid="canvas-scene">
-                <CanvasScene shapes={data.shapes} background={data.background} alt={data.alt} />
+                <PuzzleArtwork label="drawing">
+                    <CanvasScene shapes={data.shapes} background={data.background} alt={data.alt} />
+                </PuzzleArtwork>
             </div>
             {!solved && (
-                <form onSubmit={handleSubmit}>
-                    <div className="action-btn">
-                        <span className="gt">&gt;</span>
+                <form
+                    className="sage-play-stack sage-answer-fields sage-section"
+                    onSubmit={handleSubmit}
+                >
+                    <label>
+                        Your answer
                         <input
                             type="text"
                             value={guess}
-                            onChange={(e) => setGuess(e.target.value)}
-                            placeholder="Your answer..."
+                            onChange={(event) => setGuess(event.target.value)}
                             disabled={loading}
-                            autoFocus
+                            autoComplete="off"
                             data-testid="answer-input"
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                width: 'calc(100% - 30px)',
-                            }}
                         />
-                    </div>
+                    </label>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !guess.trim()}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

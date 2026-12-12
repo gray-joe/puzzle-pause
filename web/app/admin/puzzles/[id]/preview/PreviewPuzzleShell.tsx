@@ -29,14 +29,17 @@ export default function PreviewPuzzleShell({ puzzle }: { puzzle: AdminPuzzle }) 
 
     return (
         <>
-            <PuzzleShell
-                puzzle={puzzle}
-                isArchive={false}
-                isLoggedIn={false}
-                onAttempt={onAttempt}
-                onHint={onHint}
-                onGiveUp={onGiveUp}
-            />
+            <div className="sage-page sage-game">
+                <PuzzleShell
+                    puzzle={puzzle}
+                    isPreview
+                    isArchive={false}
+                    isLoggedIn={false}
+                    onAttempt={onAttempt}
+                    onHint={onHint}
+                    onGiveUp={onGiveUp}
+                />
+            </div>
             <div className="content-meta muted" style={{ marginTop: 16 }}>
                 Answer: {puzzle.answer}
             </div>

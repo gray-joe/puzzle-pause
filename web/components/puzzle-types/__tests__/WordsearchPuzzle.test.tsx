@@ -5,7 +5,7 @@ import WordsearchPuzzle, { WordsearchSolution } from '../WordsearchPuzzle';
 import PuzzleShell from '../PuzzleShell';
 import type { Puzzle } from '@/lib/api';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 afterEach(cleanup);
 const words = ['CAT', 'DOG', 'HEN', 'COW', 'PIG', 'FOX', 'OWL', 'ANT'];
 const puzzle = {

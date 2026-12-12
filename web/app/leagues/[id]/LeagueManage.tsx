@@ -44,24 +44,23 @@ export default function LeagueManage({
     }
 
     return (
-        <div style={{ marginTop: 24 }}>
-            <hr className="nav-line" />
+        <div className="sage-section sage-settings sage-flex">
             <button
-                className="action-btn secondary"
+                className="sage-quiet"
                 data-testid="leave-league-btn"
                 onClick={handleLeave}
                 disabled={loading}
             >
-                <span className="gt">&gt;</span>Leave league
+                Leave league
             </button>
             {isCreator && (
                 <button
-                    className="action-btn secondary"
+                    className="sage-quiet sage-danger"
                     data-testid="delete-league-btn"
                     onClick={handleDelete}
                     disabled={loading}
                 >
-                    <span className="gt">&gt;</span>Delete league
+                    Delete league
                 </button>
             )}
             {error && (

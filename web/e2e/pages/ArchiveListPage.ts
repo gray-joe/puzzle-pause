@@ -6,7 +6,7 @@ export class ArchiveListPage {
 
     constructor(page: Page) {
         this.page = page;
-        this.puzzleRows = page.locator('.list-row a');
+        this.puzzleRows = page.locator('[data-testid^=archive-row-]');
     }
 
     async goto() {
@@ -14,7 +14,7 @@ export class ArchiveListPage {
     }
 
     async clickPuzzle(index: number) {
-        await this.puzzleRows.nth(index).click();
+        await this.puzzleRows.nth(index).getByRole('link').click();
     }
 
     async clickPuzzleById(id: number) {

@@ -167,6 +167,7 @@ class PuzzleCompletionEvent(Base):
     )
     wrong_guess_count: Mapped[int | None] = mapped_column(Integer)
     time_to_complete_seconds: Mapped[int | None] = mapped_column(Integer)
+    guest_score: Mapped[int | None] = mapped_column(Integer)
 
     user: Mapped["User | None"] = relationship(back_populates="completion_events")
     puzzle: Mapped["Puzzle"] = relationship(back_populates="completion_events")

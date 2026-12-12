@@ -14,10 +14,10 @@ test('numgrid puzzle renders with a grid containing a missing cell', async ({ pa
     await expect(puzzle.shell).toBeVisible();
     await expect(puzzle.question).toContainText('missing from this grid');
 
-    await expect(page.locator('body')).toContainText('?');
+    await expect(page.getByRole('textbox', { name: 'Missing number' })).toBeVisible();
 
     await expect(puzzle.answerInput).toBeVisible();
-    await expect(puzzle.answerInput).toHaveAttribute('placeholder', 'Missing number...');
+    await expect(puzzle.answerInput).toHaveAttribute('placeholder', '?');
     await expect(puzzle.submitBtn).toBeVisible();
 });
 

@@ -1,5 +1,21 @@
 export type WordCell = { r: number; c: number };
 
+export function wordsearchPath(
+    grid: string[][],
+    first: WordCell,
+    last: WordCell
+): WordCell[] | null {
+    const dr = last.r - first.r;
+    const dc = last.c - first.c;
+    if ((dr === 0 && dc === 0) || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)))
+        return null;
+    const cells = Array.from({ length: Math.max(Math.abs(dr), Math.abs(dc)) + 1 }, (_, index) => ({
+        r: first.r + index * Math.sign(dr),
+        c: first.c + index * Math.sign(dc),
+    }));
+    return cells.every(({ r, c }) => grid[r]?.[c]) ? cells : null;
+}
+
 export function parseWordsearchQuestion(question: string) {
     const lines = question
         .split(/\r?\n/)

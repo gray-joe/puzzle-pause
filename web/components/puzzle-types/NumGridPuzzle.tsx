@@ -21,7 +21,7 @@ export default function NumGridPuzzle({ puzzle, solved, onSubmit, loading }: Pro
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!guess.trim()) return;
+        if (loading || solved || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(guess)) return;
         onSubmit(guess.trim());
         setGuess('');
     }
@@ -33,72 +33,61 @@ export default function NumGridPuzzle({ puzzle, solved, onSubmit, loading }: Pro
             </div>
         );
 
+    const valid = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(guess);
+
     return (
-        <>
-            <div className="puzzle-prompt" data-testid="puzzle-question">
+        <form onSubmit={handleSubmit} className="sage-play-stack">
+            <div className="sage-puzzle-prompt" data-testid="puzzle-question">
                 {data.prompt}
             </div>
-
-            <div
-                style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
-                    gap: 6,
-                    margin: '16px 0',
-                    maxWidth: 280,
-                }}
-            >
-                {data.grid.map((cell, i) => (
-                    <div
-                        key={i}
-                        style={{
-                            border: `1px solid ${cell === null ? 'var(--teal)' : 'var(--border)'}`,
-                            borderRadius: 4,
-                            padding: '12px 0',
-                            textAlign: 'center',
-                            fontSize: '1.1em',
-                            color: cell === null ? 'var(--teal)' : 'inherit',
-                            background: cell === null ? 'rgba(78,204,163,0.08)' : 'transparent',
-                        }}
-                    >
-                        {cell === null ? '?' : cell}
-                    </div>
-                ))}
-            </div>
-
-            {!solved && (
-                <form onSubmit={handleSubmit}>
-                    <div className="action-btn">
-                        <span className="gt">&gt;</span>
+            <div className="sage-panel sage-missing-grid" aria-label="Number grid">
+                {data.grid.map((cell, index) =>
+                    cell === null && !solved ? (
                         <input
+                            key={index}
                             type="text"
-                            inputMode="numeric"
-                            value={guess}
-                            onChange={(e) => {
-                                if (/^-?\d*\.?\d*$/.test(e.target.value)) setGuess(e.target.value);
-                            }}
-                            placeholder="Missing number..."
-                            disabled={loading}
-                            autoFocus
+                            aria-label="Missing number"
+                            placeholder="?"
+                            inputMode="decimal"
+                            autoComplete="off"
                             data-testid="answer-input"
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                width: 'calc(100% - 30px)',
+                            value={guess}
+                            disabled={loading}
+                            onChange={(event) => {
+                                const value = event.target.value.replace(',', '.');
+                                if (/^-?\d*\.?\d*$/.test(value)) setGuess(value);
                             }}
                         />
-                    </div>
+                    ) : (
+                        <div key={index}>{cell ?? '?'}</div>
+                    )
+                )}
+            </div>
+            {!solved && (
+                <div className="sage-actions">
+                    <button
+                        type="button"
+                        className="sage-secondary"
+                        aria-label="Toggle minus sign"
+                        disabled={loading}
+                        onClick={() =>
+                            setGuess((previous) =>
+                                previous.startsWith('-') ? previous.slice(1) : '-' + previous
+                            )
+                        }
+                    >
+                        −
+                    </button>
                     <button
                         type="submit"
-                        className="action-btn"
-                        disabled={loading || !guess.trim()}
+                        className="sage-primary"
+                        disabled={loading || !valid}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
+                        {loading ? 'Checking…' : 'Check number'}
                     </button>
-                </form>
+                </div>
             )}
-        </>
+        </form>
     );
 }

@@ -292,7 +292,7 @@ def _parse_date_param(value: str) -> str:
         raise HTTPException(status_code=400, detail="Invalid date") from exc
 
 
-def _guest_give_up_event(
+def _guest_completion_event(
     request: Request, puzzle_id: int, db: Session
 ) -> PuzzleCompletionEvent | None:
     guest_session_id = request.cookies.get(GUEST_SESSION_COOKIE)
@@ -303,9 +303,47 @@ def _guest_give_up_event(
         .filter(
             PuzzleCompletionEvent.puzzle_id == puzzle_id,
             PuzzleCompletionEvent.guest_session_id == guest_session_id,
-            PuzzleCompletionEvent.gave_up == 1,
         )
+        .order_by(PuzzleCompletionEvent.id)
         .first()
+    )
+
+
+def _guest_completion_detail(
+    data: dict, puzzle: Puzzle, event: PuzzleCompletionEvent
+) -> None:
+    completed_at = event.completed_at.replace(tzinfo=timezone.utc)
+    duration = event.time_to_complete_seconds
+    data["attempt"] = {
+        "solved": not event.gave_up,
+        "gave_up": bool(event.gave_up),
+        "score": 0 if event.gave_up else event.guest_score,
+        "incorrect_guesses": event.wrong_guess_count or 0,
+        "hint_used": 0,
+        "completed_at": completed_at.isoformat(),
+        "opened_at": (
+            (completed_at - timedelta(seconds=duration)).isoformat()
+            if duration is not None
+            else None
+        ),
+    }
+    data["question"] = puzzle.question
+    data["answer"] = puzzle.answer
+    data["explanation"] = puzzle.explanation
+
+
+def _guest_completion_response(
+    puzzle: Puzzle, event: PuzzleCompletionEvent
+) -> AttemptResponse:
+    return AttemptResponse(
+        correct=not event.gave_up,
+        solved=not event.gave_up,
+        gave_up=bool(event.gave_up),
+        score=0 if event.gave_up else event.guest_score,
+        incorrect_guesses=event.wrong_guess_count or 0,
+        answer=puzzle.answer,
+        question=puzzle.question,
+        explanation=puzzle.explanation,
     )
 
 
@@ -479,20 +517,9 @@ def today(
             if revealed:
                 data["revealed_hint"] = "|".join(revealed)
     else:
-        give_up_event = _guest_give_up_event(request, puzzle.id, db)
-        if give_up_event:
-            data["attempt"] = {
-                "solved": False,
-                "gave_up": True,
-                "score": 0,
-                "incorrect_guesses": 0,
-                "hint_used": 0,
-                "completed_at": give_up_event.completed_at.isoformat(),
-                "opened_at": None,
-            }
-            data["question"] = puzzle.question
-            data["answer"] = puzzle.answer
-            data["explanation"] = puzzle.explanation
+        completion = _guest_completion_event(request, puzzle.id, db)
+        if completion:
+            _guest_completion_detail(data, puzzle, completion)
     data["completion_stats"] = _puzzle_completion_stats(puzzle.id, db)
     return data
 
@@ -519,17 +546,9 @@ def submit_attempt(
         raise HTTPException(status_code=404, detail="Puzzle not found")
 
     if not user:
-        if _guest_give_up_event(request, puzzle.id, db):
-            return AttemptResponse(
-                correct=False,
-                score=0,
-                incorrect_guesses=0,
-                solved=False,
-                gave_up=True,
-                answer=puzzle.answer,
-                question=puzzle.question,
-                explanation=puzzle.explanation,
-            )
+        completion = _guest_completion_event(request, puzzle.id, db)
+        if completion:
+            return _guest_completion_response(puzzle, completion)
         correct = _check_puzzle_answer(puzzle, body.guess)
         if correct:
             now = datetime.now(timezone.utc)
@@ -548,6 +567,7 @@ def submit_attempt(
                     guest_session_id=guest_session_id,
                     completed_at=now,
                     source="daily",
+                    guest_score=score,
                     wrong_guess_count=None,
                     time_to_complete_seconds=_seconds_between(body.opened_at, now),
                 )

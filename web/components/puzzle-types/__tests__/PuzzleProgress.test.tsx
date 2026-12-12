@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import PuzzleShell from '../PuzzleShell';
 import { api, Puzzle } from '@/lib/api';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
@@ -117,6 +117,7 @@ describe('puzzle autosave integration', () => {
             expect(get).not.toHaveBeenCalled();
             expect(save).not.toHaveBeenCalled();
             fireEvent.click(screen.getByTestId('give-up-btn'));
+            fireEvent.click(screen.getByTestId('confirm-give-up-btn'));
             await screen.findByTestId('result-panel');
             expect(localStorage.getItem(key)).toBeNull();
             get.mockRestore();
@@ -165,7 +166,9 @@ describe('puzzle autosave integration', () => {
         expect(localStorage.getItem('puzzle-progress:v1:guest:987')).not.toBeNull();
         fireEvent.click(screen.getByTestId('submit-btn'));
         await screen.findByTestId('result-panel');
-        expect(localStorage.getItem('puzzle-progress:v1:guest:987')).toBeNull();
+        await waitFor(() =>
+            expect(localStorage.getItem('puzzle-progress:v1:guest:987')).toBeNull()
+        );
         expect(screen.getAllByRole('link', { name: /Log in/ })).toHaveLength(1);
     });
 
@@ -175,7 +178,10 @@ describe('puzzle autosave integration', () => {
         fireEvent.keyDown(screen.getByTestId('sudoku-cell-0'), { key: '7' });
         expect(localStorage.getItem('puzzle-progress:v1:guest:987')).not.toBeNull();
         fireEvent.click(screen.getByTestId('give-up-btn'));
+        fireEvent.click(screen.getByTestId('confirm-give-up-btn'));
         await screen.findByTestId('result-panel');
-        expect(localStorage.getItem('puzzle-progress:v1:guest:987')).toBeNull();
+        await waitFor(() =>
+            expect(localStorage.getItem('puzzle-progress:v1:guest:987')).toBeNull()
+        );
     });
 });

@@ -9,11 +9,12 @@ export default function LeagueActions() {
     const [name, setName] = useState('');
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
+    const [form, setForm] = useState<'join' | 'create' | null>(null);
     const [loading, setLoading] = useState(false);
 
     async function handleCreate(e: React.FormEvent) {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (loading || !name.trim()) return;
         setLoading(true);
         setError('');
         try {
@@ -29,7 +30,7 @@ export default function LeagueActions() {
 
     async function handleJoin(e: React.FormEvent) {
         e.preventDefault();
-        if (!code.trim()) return;
+        if (loading || !code.trim()) return;
         setLoading(true);
         setError('');
         try {
@@ -43,52 +44,90 @@ export default function LeagueActions() {
         }
     }
 
+    function toggleForm(next: 'join' | 'create') {
+        setError('');
+        setForm(form === next ? null : next);
+    }
+
     return (
-        <div>
-            <form onSubmit={handleCreate} data-testid="create-league-form">
-                <div className="action-btn">
-                    <span className="gt">&gt;</span>
-                    <input
-                        data-testid="league-name-input"
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Create new league..."
-                        required
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            width: 'calc(100% - 30px)',
-                        }}
-                    />
-                </div>
-            </form>
-
-            <form onSubmit={handleJoin} data-testid="join-league-form">
-                <div className="action-btn secondary">
-                    <span className="gt">&gt;</span>
-                    <input
-                        data-testid="invite-code-input"
-                        type="text"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value.toUpperCase())}
-                        placeholder="JOIN WITH CODE..."
-                        maxLength={6}
-                        required
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            width: 'calc(100% - 30px)',
-                            letterSpacing: '0.2em',
-                        }}
-                    />
-                </div>
-            </form>
-
+        <div className="sage-section">
+            <div className="sage-flex">
+                <button
+                    type="button"
+                    className="sage-primary"
+                    disabled={loading}
+                    aria-expanded={form === 'join'}
+                    aria-controls="join-league"
+                    onClick={() => toggleForm('join')}
+                >
+                    Join league
+                </button>
+                <button
+                    type="button"
+                    className="sage-secondary"
+                    disabled={loading}
+                    aria-expanded={form === 'create'}
+                    aria-controls="create-league"
+                    onClick={() => toggleForm('create')}
+                >
+                    Create league
+                </button>
+            </div>
+            <div id="create-league" hidden={form !== 'create'}>
+                {form === 'create' && (
+                    <form
+                        onSubmit={handleCreate}
+                        className="sage-form sage-panel sage-section"
+                        data-testid="create-league-form"
+                    >
+                        <label>
+                            League name
+                            <input
+                                data-testid="league-name-input"
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                autoFocus
+                                required
+                            />
+                        </label>
+                        <button type="submit" className="sage-primary" disabled={loading}>
+                            {loading ? 'Creating…' : 'Create'}
+                        </button>
+                    </form>
+                )}
+            </div>
+            <div id="join-league" hidden={form !== 'join'}>
+                {form === 'join' && (
+                    <form
+                        onSubmit={handleJoin}
+                        className="sage-form sage-panel sage-section"
+                        data-testid="join-league-form"
+                    >
+                        <label>
+                            Six-character invite code
+                            <input
+                                data-testid="invite-code-input"
+                                type="text"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                                maxLength={6}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                autoFocus
+                                required
+                            />
+                        </label>
+                        <button type="submit" className="sage-primary" disabled={loading}>
+                            {loading ? 'Joining…' : 'Join'}
+                        </button>
+                    </form>
+                )}
+            </div>
             {error && (
-                <div className="error" data-testid="league-error" style={{ marginTop: 8 }}>
+                <p className="error sage-section" role="alert" data-testid="league-error">
                     {error}
-                </div>
+                </p>
             )}
         </div>
     );

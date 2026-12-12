@@ -3,6 +3,8 @@ import { LeagueListPage } from '../pages/LeagueListPage';
 import { LeagueDetailPage } from '../pages/LeagueDetailPage';
 import { loginAs } from '../helpers/db';
 
+test.describe.configure({ mode: 'default' });
+
 test('User can see a list of the leagues they are in', async ({ page }) => {
     const leagues = new LeagueListPage(page);
 

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api } from '@/lib/api';
 import { getUser, getCookieHeader } from '@/lib/auth';
@@ -41,13 +40,12 @@ export default async function ArchivePuzzlePage({ params }: { params: Promise<{ 
 
     return (
         <PageShell
+            sage
+            game
+            back={{ href: '/archive', label: 'Back to archive' }}
             isLoggedIn={!!user}
-            title={`#${puzzle!.puzzle_number ?? puzzle!.id}. ${puzzle!.puzzle_name || puzzle!.puzzle_type}`}
         >
-            <Link href="/archive" className="back-link">
-                <span className="gt">&gt;</span>Back to archive
-            </Link>
-            <ArchivePuzzleActions puzzle={puzzle!} isLoggedIn={!!user} userId={user?.id ?? null} />
+            <ArchivePuzzleActions puzzle={puzzle} isLoggedIn={!!user} userId={user?.id ?? null} />
         </PageShell>
     );
 }

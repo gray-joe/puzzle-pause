@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
 import { getUser } from '@/lib/auth';
 
 export const metadata: Metadata = {
@@ -117,22 +118,33 @@ export default async function HowToPlayPage() {
     const user = await getUser();
 
     return (
-        <PageShell isLoggedIn={!!user} title="How to Play">
-            <main className="privacy-content">
-                <h1>How to Play</h1>
+        <PageShell sage variant="reading" isLoggedIn={!!user}>
+            <SageHero title="How to Play" />
+            <article className="sage-reading">
                 <p>
                     Every day there&apos;s a new puzzle, drawn from one of the types below. Solve it
                     as quickly as you can, with as few wrong guesses and hints as possible.
                 </p>
 
-                <h2>Scoring</h2>
+                <nav className="sage-actions sage-guide-nav" aria-label="On this page">
+                    <a href="#scoring" className="sage-secondary">
+                        Scoring
+                    </a>
+                    <a href="#saved-progress" className="sage-secondary">
+                        Saved progress
+                    </a>
+                    <a href="#puzzle-types" className="sage-secondary">
+                        Puzzle types
+                    </a>
+                </nav>
+                <h2 id="scoring">Scoring</h2>
                 <p>
                     Solve within 10 minutes for 100 points, 15 minutes for 90, 30 minutes for 75, or
                     60 minutes for 50. Each wrong guess costs 5 points, and each hint costs 10
                     points. Archived puzzles score the same way, with a further 10 point deduction.
                 </p>
 
-                <h2>Saved progress</h2>
+                <h2 id="saved-progress">Saved progress</h2>
                 <p>
                     Sudoku, Crossword and Codeword save your entries automatically. Guests can
                     resume in the same browser; when logged in, progress also syncs to your account
@@ -142,22 +154,24 @@ export default async function HowToPlayPage() {
                     them.
                 </p>
                 <p>
-                    Match Pairs also saves matches on this browser, for guests and signed-in
-                    players, but does not sync them to other devices. Its How to play instructions
-                    open beside the board without leaving the puzzle.
+                    Match Pairs and Word Ladder also save progress in this browser for guests and
+                    signed-in players. These drafts are local to this device.
                 </p>
                 <p>
                     Clearing browser data removes local saves. Guest and account saves are separate,
                     so log in before starting if you want cross-device progress.
                 </p>
 
-                {PUZZLE_TYPES.map((type) => (
-                    <div key={type.name}>
-                        <h2>{type.name}</h2>
-                        <p>{type.description}</p>
-                    </div>
-                ))}
-            </main>
+                <h2 id="puzzle-types">Puzzle types</h2>
+                <dl className="sage-guide-types">
+                    {PUZZLE_TYPES.map((type) => (
+                        <div key={type.name}>
+                            <dt>{type.name}</dt>
+                            <dd>{type.description}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </article>
         </PageShell>
     );
 }

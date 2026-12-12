@@ -22,7 +22,7 @@ test('User can see their account details and their stats', async ({ page }) => {
     await expect(account.statStreak).toHaveText('0');
 
     await expect(account.statPercentile).toBeVisible();
-    await expect(account.displayNameInput).toHaveValue('Test User');
+    await expect(page.getByTestId('profile-display-name')).toHaveText('Test User');
     await account.expectEmail('test@example.com');
 });
 
@@ -32,13 +32,13 @@ test('User can edit their name', async ({ page }) => {
 
     await account.goto();
 
-    await expect(account.displayNameInput).toHaveValue('EditMe');
+    await expect(page.getByTestId('profile-display-name')).toHaveText('EditMe');
 
     await account.updateDisplayName('EditMe Updated');
     await account.expectSaveSuccess();
 
     await account.goto();
-    await expect(account.displayNameInput).toHaveValue('EditMe Updated');
+    await expect(page.getByTestId('profile-display-name')).toHaveText('EditMe Updated');
 });
 
 test('User can logout', async ({ page }) => {

@@ -231,16 +231,12 @@ export default function PuzzleForm({ puzzle }: Props) {
         }
     }
 
-    const fieldStyle = { width: '100%', marginBottom: 12 };
-    const labelStyle = { color: 'var(--muted)', display: 'block', marginBottom: 4 };
-
     return (
-        <form onSubmit={handleSubmit}>
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Date (YYYY-MM-DD)
-                </label>
+        <form className="sage-panel sage-admin-editor" onSubmit={handleSubmit}>
+            <div className="sage-admin-field">
+                <label htmlFor="puzzle-date">Date (YYYY-MM-DD)</label>
                 <input
+                    id="puzzle-date"
                     type="date"
                     value={form.puzzle_date}
                     onChange={(e) => set('puzzle_date', e.target.value)}
@@ -249,11 +245,10 @@ export default function PuzzleForm({ puzzle }: Props) {
                 />
             </div>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Type
-                </label>
+            <div className="sage-admin-field">
+                <label htmlFor="puzzle-type">Type</label>
                 <select
+                    id="puzzle-type"
                     value={form.puzzle_type}
                     onChange={(e) => set('puzzle_type', e.target.value)}
                     style={{ width: '100%' }}
@@ -266,11 +261,10 @@ export default function PuzzleForm({ puzzle }: Props) {
                 </select>
             </div>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Name
-                </label>
+            <div className="sage-admin-field">
+                <label htmlFor="puzzle-name">Name</label>
                 <input
+                    id="puzzle-name"
                     type="text"
                     value={form.puzzle_name}
                     onChange={(e) => set('puzzle_name', e.target.value)}
@@ -280,221 +274,182 @@ export default function PuzzleForm({ puzzle }: Props) {
             </div>
 
             {form.puzzle_type === 'wordsearch' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Grid Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Grid Builder</h2>
                     <WordsearchBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'choice' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Choice Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Choice Builder</h2>
                     <ChoiceBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'connections' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Connections Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Connections Builder</h2>
                     <ConnectionsBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'countdown' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Countdown Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Countdown Builder</h2>
                     <CountdownBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'clue-reveal' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Clue Reveal Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Clue Reveal Builder</h2>
                     <ClueRevealBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'order' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Order Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Order Builder</h2>
                     <OrderBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'match' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Match Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Match Builder</h2>
                     <MatchBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'ladder' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Word Ladder Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Word Ladder Builder</h2>
                     <WordLadderBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'word-ladder-v2' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Word Ladder V2 Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Word Ladder V2 Builder</h2>
                     <WordLadderV2Builder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'crossword' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Crossword Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Crossword Builder</h2>
                     <CrosswordBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'canvas' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Canvas Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Canvas Builder</h2>
                     <CanvasBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'number-square' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Number Square Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Number Square Builder</h2>
                     <NumberSquareBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'word-square' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Word Square Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Word Square Builder</h2>
                     <WordSquareBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'codeword' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Codeword Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Codeword Builder</h2>
                     <CodewordBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'sudoku' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Sudoku Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Sudoku Builder</h2>
                     <SudokuBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'numgrid' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Number Grid Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Number Grid Builder</h2>
                     <NumgridBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'scrabble' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Scrabble Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Scrabble Builder</h2>
                     <ScrabbleBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'word-wheel' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Word Wheel Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Word Wheel Builder</h2>
                     <WordWheelBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : form.puzzle_type === 'chess' ? (
-                <div style={fieldStyle}>
-                    <label style={labelStyle}>
-                        <span className="gt">&gt;</span> Chess Builder
-                    </label>
+                <section className="sage-admin-builder">
+                    <h2>Chess Builder</h2>
                     <ChessBuilder
                         question={form.question}
                         answer={form.answer}
                         onChange={handleBuilderChange}
                     />
-                </div>
+                </section>
             ) : (
                 <>
-                    <div style={fieldStyle}>
-                        <label style={labelStyle}>
-                            <span className="gt">&gt;</span> Question
-                        </label>
+                    <div className="sage-admin-field">
+                        <label htmlFor="puzzle-question">Question</label>
                         <textarea
+                            id="puzzle-question"
                             value={form.question}
                             onChange={(e) => set('question', e.target.value)}
                             required
@@ -503,14 +458,15 @@ export default function PuzzleForm({ puzzle }: Props) {
                             placeholder={QUESTION_HINTS[form.puzzle_type] ?? ''}
                         />
                     </div>
-                    <div style={fieldStyle}>
-                        <label style={labelStyle}>
-                            <span className="gt">&gt;</span> Answer{' '}
+                    <div className="sage-admin-field">
+                        <label htmlFor="puzzle-answer">
+                            Answer{' '}
                             <span className="muted">
                                 (| for alternatives, ~ prefix for unordered)
                             </span>
                         </label>
                         <input
+                            id="puzzle-answer"
                             type="text"
                             value={form.answer}
                             onChange={(e) => set('answer', e.target.value)}
@@ -521,11 +477,12 @@ export default function PuzzleForm({ puzzle }: Props) {
                 </>
             )}
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Hint <span className="muted">(optional)</span>
+            <div className="sage-admin-field">
+                <label htmlFor="puzzle-hint">
+                    Hint <span className="muted">(optional)</span>
                 </label>
                 <input
+                    id="puzzle-hint"
                     type="text"
                     value={form.hint}
                     onChange={(e) => set('hint', e.target.value)}
@@ -533,12 +490,12 @@ export default function PuzzleForm({ puzzle }: Props) {
                 />
             </div>
 
-            <div style={fieldStyle}>
-                <label style={labelStyle}>
-                    <span className="gt">&gt;</span> Explanation{' '}
-                    <span className="muted">(optional, shown after solving)</span>
+            <div className="sage-admin-field">
+                <label htmlFor="puzzle-explanation">
+                    Explanation <span className="muted">(optional, shown after solving)</span>
                 </label>
                 <textarea
+                    id="puzzle-explanation"
                     value={form.explanation}
                     onChange={(e) => set('explanation', e.target.value)}
                     rows={3}
@@ -548,13 +505,12 @@ export default function PuzzleForm({ puzzle }: Props) {
             </div>
 
             {error && (
-                <div className="error" style={{ marginBottom: 12 }}>
+                <p className="error sage-editor-feedback" role="alert">
                     {error}
-                </div>
+                </p>
             )}
 
-            <button type="submit" className="action-btn" disabled={loading}>
-                <span className="gt">&gt;</span>
+            <button type="submit" className="sage-primary sage-editor-submit" disabled={loading}>
                 {loading ? 'Saving...' : isNew ? 'Create Puzzle' : 'Save Changes'}
             </button>
         </form>

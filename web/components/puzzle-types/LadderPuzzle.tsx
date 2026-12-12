@@ -25,67 +25,50 @@ export default function LadderPuzzle({ puzzle, solved, onSubmit, loading }: Prop
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        const answer = blanks.map((i) => guesses[i] ?? '').join(', ');
-        onSubmit(answer);
+        if (solved || loading || blanks.some((index) => !guesses[index]?.trim())) return;
+        onSubmit(blanks.map((index) => guesses[index].trim()).join(', '));
     }
 
     return (
-        <>
-            <div
-                className="puzzle-box"
-                data-testid="puzzle-question"
-                style={{ flexDirection: 'column', gap: 8 }}
-            >
-                {steps.map((step, i) =>
-                    step === '____' ? (
-                        <span
-                            key={i}
-                            style={{
-                                color: 'var(--teal)',
-                                borderBottom: '2px solid var(--teal)',
-                                minWidth: 80,
-                                display: 'inline-block',
-                                textAlign: 'center',
-                            }}
-                        >
-                            {guesses[i] || '____'}
+        <form className="sage-play-stack" onSubmit={handleSubmit}>
+            <div className="sage-panel sage-legacy-ladder" data-testid="puzzle-question">
+                {steps.map((step, index) => (
+                    <div className="sage-legacy-step" key={index}>
+                        <span aria-hidden="true">
+                            {index === 0
+                                ? 'Start'
+                                : index === steps.length - 1
+                                  ? 'Goal'
+                                  : index + 1}
                         </span>
-                    ) : (
-                        <span key={i}>{step}</span>
-                    )
-                )}
-            </div>
-            {!solved && (
-                <form onSubmit={handleSubmit}>
-                    {blanks.map((blankIdx) => (
-                        <div key={blankIdx} className="action-btn">
-                            <span className="gt">&gt;</span>
+                        {step === '____' && !solved ? (
                             <input
                                 type="text"
-                                value={guesses[blankIdx] ?? ''}
-                                onChange={(e) => setGuess(blankIdx, e.target.value)}
-                                placeholder={`Step ${blankIdx + 1}...`}
+                                value={guesses[index] ?? ''}
+                                onChange={(event) => setGuess(index, event.target.value)}
+                                placeholder="Enter word"
+                                aria-label={`Step ${index + 1}`}
+                                autoComplete="off"
+                                spellCheck={false}
                                 disabled={loading}
                                 data-testid="answer-input"
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    width: 'calc(100% - 30px)',
-                                }}
                             />
-                        </div>
-                    ))}
-                    <button
-                        type="submit"
-                        className="action-btn"
-                        disabled={loading || blanks.some((i) => !guesses[i]?.trim())}
-                        data-testid="submit-btn"
-                    >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
-                    </button>
-                </form>
+                        ) : (
+                            <strong>{step}</strong>
+                        )}
+                    </div>
+                ))}
+            </div>
+            {!solved && (
+                <button
+                    type="submit"
+                    className="sage-primary sage-full"
+                    data-testid="submit-btn"
+                    disabled={loading || blanks.some((index) => !guesses[index]?.trim())}
+                >
+                    {loading ? 'Checking…' : 'Check ladder'}
+                </button>
             )}
-        </>
+        </form>
     );
 }

@@ -29,7 +29,7 @@ describe('ImageWordPuzzle', () => {
         );
 
         expect(screen.getByTestId('puzzle-question')).toHaveTextContent('What is shown?');
-        expect(screen.getByRole('img', { name: 'puzzle image' })).toHaveAttribute(
+        expect(screen.getByRole('img', { name: 'Puzzle image' })).toHaveAttribute(
             'src',
             '/test.jpg'
         );
@@ -86,7 +86,7 @@ describe('ImageWordPuzzle', () => {
         );
 
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Submit/ })).not.toBeInTheDocument();
     });
 
     it('still shows image when solved', () => {
@@ -95,7 +95,7 @@ describe('ImageWordPuzzle', () => {
             <ImageWordPuzzle puzzle={puzzle} solved={true} onSubmit={() => {}} loading={false} />
         );
 
-        expect(screen.getByRole('img', { name: 'puzzle image' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Puzzle image' })).toBeInTheDocument();
     });
 
     it('shows error for invalid question JSON', () => {

@@ -88,6 +88,13 @@ export default function Nav({
                                 key={href}
                                 href={href}
                                 className={isActive(href) ? 'active' : ''}
+                                aria-current={
+                                    isActive(href)
+                                        ? pathname === href
+                                            ? 'page'
+                                            : 'location'
+                                        : undefined
+                                }
                                 data-testid={`${testid}-nav-link${isActive(href) ? '-active' : ''}`}
                             >
                                 <span className="gt">&gt;</span>

@@ -53,6 +53,11 @@ with engine.connect() as _conn:
             )
         )
         _conn.commit()
+    if "guest_score" not in _columns:
+        _conn.execute(
+            _text("ALTER TABLE puzzle_completion_events ADD COLUMN guest_score INTEGER")
+        )
+        _conn.commit()
 
 
 def _parse_dt(value):

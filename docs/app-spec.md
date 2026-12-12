@@ -148,8 +148,16 @@ Time base (elapsed whole minutes):
   records `gave_up`, and awards 0 instead of a solved score.
 - Authenticated daily and archive scores are stored on attempts. Archive scores
   use the additional 10-point deduction and can contribute to league aggregates.
-- Guests receive calculated result scores but do not get authenticated attempt
-  rows or league credit. Guest completion/give-up events can still be recorded.
+- Guest solves store the calculated score on their completion event. Guest results
+  stay with the guest session and do not contribute to account or league scores.
+
+Community statistics on play/results show the three metrics prominently. A collapsed
+**About these stats** disclosure explains that they are a **snapshot at load**, which
+may not include the player's latest solve; clients do not manufacture updated
+percentages. Solve rate uses recorded participants (signed-in attempts excluding
+benchmark accounts, plus guest sessions with completion/give-up events), not all
+page visitors. Average score uses signed-in solves; average time also includes
+recorded guest solve durations. Reload/refetch obtains the latest available snapshot.
 
 ### 3. User Authentication
 
@@ -183,13 +191,35 @@ Unchanged from v1.
   and given-up dates. A random-uncompleted endpoint supports finding another puzzle.
 - Calendar availability exposes released puzzle IDs/dates, never future puzzles.
 
+### Calendar and play screens
+
+- The web header offers a **Light mode** switch. Dark is the default on a new browser, and the selected appearance is saved in that browser across pages and reloads.
+- The calendar starts the week on Monday, distinguishes solved and given-up dates and offers a daily play, resume or result action.
+- Archive rows show date, puzzle type and status, with filters for all puzzles, puzzles to play and solved puzzles. Leagues previews standings and highlights the signed-in player. Account groups profile editing, score summaries and settings.
+- Word Ladder, Connections, Sudoku and Word Search include instructions beside the board. Players stage and edit Connections groups before checking, use the Sudoku keypad for digits or session-only notes, and add a Word Search guess by tapping its first and last letters in spelling order. The typed Word Search input remains available.
+
+### Puzzle controls
+
+- **Reset board** clears pairs and the active selection in Match Pairs and returns all phrases to the starting layout in Connections. Hints, the timer, and previous guess penalties carry through the reset.
+- Multiple Choice previews the selected option and sends an attempt when the player checks it. The original Word Ladder puts answer fields between the given steps. Number Grid accepts input in the missing square. Math and Number Grid provide a decimal keyboard and a minus control.
+- Countdown groups the target and expression above the tiles. The running total remains a paid hint. Scrabble combines separate Word and Score fields into its existing answer format and offers a placement preview without calculating the score. Word Wheel can mark the start and reading direction.
+- Crossword keeps the active clue near the grid, with explicit Across and Down controls. Codeword allows choosing a code and assigning or erasing its letter through the key. Number Square highlights the active equations, and Word Square shows the active clues and mirrored cell.
+- Chess shows the move preview on a full-width board and prompts for the promotion piece when needed. Image Tap lets players nudge the selected location using the original normalized frame. Image Order supports drag and labelled move buttons. Image Word has retry and enlargement controls, and Canvas drawings can be enlarged without dropping their descriptions.
+
+### Secondary screens
+
+- Web sign-in focuses the code field after the email step and returns focus to the email field when the player changes address. The guide offers jump links to scoring, saved progress, and puzzle types. Support and data deletion keep their email actions, and the Privacy Policy displays the published policy text.
+- Web admin pages use a wider layout for tables and puzzle builders. Tables can scroll within their own region on narrow screens. Completion event filters have visible labels for each field.
+- Native email and verification screens and standalone league forms use scrollable panels, with the submit action reachable while the keyboard is open.
+
 ### Result presentation (web)
 
 Results show score (or give-up status) and elapsed time before the revealed answer and
 explanation. Elapsed time is omitted when timestamps are unavailable/invalid; give-up
 labels it as time spent. Guests see one login prompt within the puzzle/results flow
 (the site navigation still offers login). The next-puzzle action is **Play another puzzle**.
-Scoring, guest replay and completion restoration behavior are unchanged.
+Completed guest calendar dates reopen the saved daily or archive result for that
+guest session. Earlier completions can show the solution with no recorded score.
 
 ### 6. Share
 
@@ -308,8 +338,9 @@ state, and daily/archive source tracking. The SQL below summarizes the core tabl
 ORM models and database migrations remain authoritative for indexes and defaults.
 Completion analytics additionally use `puzzle_completion_events`, linking a puzzle
 to either a user or guest-session ID with completion time, source, give-up state,
-wrong-guess count, and elapsed completion time. These events are separate from
-scored authenticated attempts.
+wrong-guess count, and elapsed completion time. The nullable `guest_score` column
+stores scores for new guest solves. These events are separate from scored
+authenticated attempts.
 
 ```sql
 CREATE TABLE users (
@@ -463,6 +494,7 @@ mobile match persistence is unchanged. See [saved progress](saved-progress.md).
 Answer: pipe-separated comma-delimited index groups, one per category, e.g.
 `"0,1,2|3,4,5"` (not JSON). Groups and indices within groups are
 order-independent when checking a guess. Items divide evenly among categories.
+Web and mobile display the items in four columns, independent of category count.
 
 ### image-tap
 
@@ -531,6 +563,20 @@ revealed. Do not put secret answers into public prompt, image, or canvas content
 - Any valid player route is accepted. A redundantly entered final endpoint is
   tolerated. A route longer than the computed reference incurs the flat 10-point
   penalty described under Scoring.
+- Web validates the complete visible chain, including the last intermediate word
+  to the fixed destination. Incomplete or non-single-letter links disable Submit
+  and are guarded in the submit handler; completed invalid links have inline,
+  accessible explanations. These checks do not call the API or add penalties.
+  Dictionary membership remains server-authoritative, so a structurally valid
+  route can still receive a wrong-guess penalty for a non-word.
+- **Add word** and Enter insert a row and focus it; removing a row focuses a
+  neighbour and revalidates the chain. Start, editable and destination letters
+  share a column independent of add/remove controls; narrow screens place
+  controls below the letters. A redundant destination remains accepted only
+  after at least one intermediate word.
+- Results keep the score above **Example shortest route** and **Your answer**.
+  The submitted route is session state, not a new persisted answer/API field;
+  a fresh load may only have the server's reference route available.
 
 ### crossword
 

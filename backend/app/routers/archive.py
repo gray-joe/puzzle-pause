@@ -21,7 +21,9 @@ from ..routers.puzzle import (
     _ensure_attempt,
     _get_puzzle_number,
     _give_up_attempt,
-    _guest_give_up_event,
+    _guest_completion_detail,
+    _guest_completion_event,
+    _guest_completion_response,
     _hint_items,
     _length_penalty,
     _lock_attempt,
@@ -244,21 +246,10 @@ def get_archive_puzzle(
                 if revealed:
                     data["revealed_hint"] = "|".join(revealed)
     else:
-        give_up_event = _guest_give_up_event(request, puzzle.id, db)
-        if give_up_event:
-            data["solved"] = False
-            data["attempt"] = {
-                "solved": False,
-                "gave_up": True,
-                "score": 0,
-                "incorrect_guesses": 0,
-                "hint_used": 0,
-                "completed_at": give_up_event.completed_at.isoformat(),
-                "opened_at": None,
-            }
-            data["question"] = puzzle.question
-            data["answer"] = puzzle.answer
-            data["explanation"] = puzzle.explanation
+        completion = _guest_completion_event(request, puzzle.id, db)
+        if completion:
+            _guest_completion_detail(data, puzzle, completion)
+            data["solved"] = not completion.gave_up
 
     return data
 
@@ -285,19 +276,10 @@ def archive_attempt(
     if not puzzle:
         raise HTTPException(status_code=404, detail="Puzzle not found")
 
-    # Guest flow: check answer without persisting
     if not user:
-        if _guest_give_up_event(request, puzzle.id, db):
-            return AttemptResponse(
-                correct=False,
-                score=0,
-                incorrect_guesses=0,
-                solved=False,
-                gave_up=True,
-                answer=puzzle.answer,
-                question=puzzle.question,
-                explanation=puzzle.explanation,
-            )
+        completion = _guest_completion_event(request, puzzle.id, db)
+        if completion:
+            return _guest_completion_response(puzzle, completion)
         correct = _check_puzzle_answer(puzzle, body.guess)
         if correct:
             now = datetime.now(timezone.utc)
@@ -316,6 +298,7 @@ def archive_attempt(
                     guest_session_id=guest_session_id,
                     completed_at=now,
                     source="archive",
+                    guest_score=score,
                     wrong_guess_count=body.incorrect_guesses,
                     time_to_complete_seconds=_seconds_between(body.opened_at, now),
                 )

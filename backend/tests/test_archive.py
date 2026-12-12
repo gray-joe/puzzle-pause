@@ -474,6 +474,24 @@ class TestArchiveAttempt:
         assert event.user_id is None
         assert event.guest_session_id is not None
 
+        detail = client.get(f"/api/archive/{puzzle.id}").json()
+        assert detail["solved"] is True
+        assert detail["attempt"]["score"] == 90
+        assert detail["answer"] == "hello"
+
+        # Legacy guest completions still open the result without a recorded score.
+        event.guest_score = None
+        db.commit()
+        legacy = client.get(f"/api/archive/{puzzle.id}").json()
+        assert legacy["attempt"]["solved"] is True
+        assert legacy["attempt"]["score"] is None
+        assert legacy["answer"] == "hello"
+
+        client.cookies.clear()
+        other_guest = client.get(f"/api/archive/{puzzle.id}").json()
+        assert "attempt" not in other_guest
+        assert "answer" not in other_guest
+
     def test_guest_score_uses_client_tracked_penalties(self, client, db):
         puzzle = _make_puzzle(db, days_ago=1, answer="hello")
         resp = client.post(

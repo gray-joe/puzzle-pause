@@ -51,7 +51,7 @@ describe('parseChoice (via render)', () => {
 });
 
 describe('interaction', () => {
-    it('calls onSubmit with correct letter on click', async () => {
+    it('checks the selected option only after confirmation', async () => {
         const onSubmit = vi.fn();
         const puzzle = makePuzzle('Pick|X|Y|Z');
         render(<ChoicePuzzle puzzle={puzzle} solved={false} onSubmit={onSubmit} loading={false} />);
@@ -60,6 +60,8 @@ describe('interaction', () => {
         const buttons = screen.getAllByRole('button');
         await userEvent.click(buttons[1]);
 
+        expect(onSubmit).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('button', { name: 'Check answer' }));
         expect(onSubmit).toHaveBeenCalledWith('B');
     });
 

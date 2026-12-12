@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
 
 const supportEmail = 'support@puzzlepause.app';
 const supportSubject = encodeURIComponent('Puzzle Pause support request');
@@ -15,20 +16,18 @@ export const metadata: Metadata = {
 
 export default function SupportPage() {
     return (
-        <PageShell title="Support">
-            <main className="privacy-content">
-                <h1>Puzzle Pause Support</h1>
-
+        <PageShell sage variant="reading">
+            <SageHero title="Puzzle Pause Support" />
+            <article className="sage-reading">
                 <p>
                     Need help with the Puzzle Pause mobile app? Email us at{' '}
                     <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
                 </p>
 
                 <a
-                    className="action-btn"
+                    className="sage-primary"
                     href={`mailto:${supportEmail}?subject=${supportSubject}&body=${supportBody}`}
                 >
-                    <span className="gt">&gt;</span>
                     Email support
                 </a>
 
@@ -54,7 +53,7 @@ export default function SupportPage() {
                     <li>Check your internet connection if puzzles or leagues are not loading.</li>
                     <li>Close and reopen the app if progress does not appear immediately.</li>
                 </ul>
-            </main>
+            </article>
         </PageShell>
     );
 }

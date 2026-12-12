@@ -8,6 +8,7 @@ interface Props {
     puzzle: Puzzle;
     solved: boolean;
     onSubmit: (g: string) => void;
+    onResetBoard?: () => void;
     loading: boolean;
     initialEntries?: ProgressEntries | null;
     onProgress?: (entries: ProgressEntries) => void;
@@ -22,6 +23,7 @@ export default function MatchPuzzle({
     puzzle,
     solved,
     onSubmit,
+    onResetBoard,
     loading,
     initialEntries,
     onProgress,
@@ -56,9 +58,13 @@ export default function MatchPuzzle({
         const next = mapping.map((value, i) =>
             i === selectedLeft ? j : value === j ? null : value
         );
+        updateMapping(next);
+        setSelectedLeft(null);
+    }
+
+    function updateMapping(next: (number | null)[]) {
         setMapping(next);
         onProgress?.(next.map((value) => (value === null ? '' : String(value))));
-        setSelectedLeft(null);
     }
 
     const rightUsed = new Set(mapping.filter((v) => v !== null) as number[]);
@@ -98,19 +104,12 @@ export default function MatchPuzzle({
                     ? 'Choose an item on the left to start a match.'
                     : `${data.left[selectedLeft]} selected. Choose its partner on the right.`}
             </div>
-            <div
-                style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: 12,
-                    margin: '16px 0',
-                }}
-            >
+            <div className="sage-match-board">
                 <div>
                     {data.left.map((item, i) => (
                         <button
                             key={i}
-                            className={`action-btn${selectedLeft === i ? ' active' : ''}`}
+                            className={`action-btn sage-match-item${selectedLeft === i ? ' active' : ''}`}
                             ref={(button) => {
                                 leftButtons.current[i] = button;
                             }}
@@ -122,10 +121,10 @@ export default function MatchPuzzle({
                             disabled={solved || loading}
                             style={{ marginBottom: 8 }}
                         >
-                            <span className="gt">&gt;</span> {item}
+                            <strong>{item}</strong>
                             {mapping[i] !== null && (
-                                <span style={{ float: 'right', color: 'var(--teal)' }}>
-                                    → {data.right[mapping[i]!]}
+                                <span className="sage-match-pair">
+                                    → {data.right[mapping[i]!]} <small>Change</small>
                                 </span>
                             )}
                         </button>
@@ -135,7 +134,7 @@ export default function MatchPuzzle({
                     {data.right.map((item, j) => (
                         <button
                             key={j}
-                            className={`action-btn${rightUsed.has(j) ? ' active' : ''}`}
+                            className={`action-btn sage-match-item${rightUsed.has(j) ? ' active' : ''}`}
                             ref={j === 0 ? firstRight : undefined}
                             onClick={(event) => {
                                 if (event.detail === 0 && selectedLeft !== null)
@@ -157,14 +156,26 @@ export default function MatchPuzzle({
                         matched
                     </span>
                     <button
-                        className="action-btn"
+                        className="sage-primary"
                         onClick={handleSubmit}
                         disabled={loading || !allMatched}
                         data-testid="submit-btn"
                         style={{ width: 'auto' }}
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit Matches'}
+                    </button>
+                    <button
+                        type="button"
+                        className="sage-secondary"
+                        disabled={loading || (rightUsed.size === 0 && selectedLeft === null)}
+                        onClick={(event) => {
+                            updateMapping(mapping.map(() => null));
+                            setSelectedLeft(null);
+                            onResetBoard?.();
+                            if (event.detail === 0) leftButtons.current[0]?.focus();
+                        }}
+                    >
+                        Reset board
                     </button>
                 </div>
             )}

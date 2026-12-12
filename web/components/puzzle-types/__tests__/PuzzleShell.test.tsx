@@ -5,7 +5,7 @@ import PuzzleShell from '../PuzzleShell';
 import { Puzzle } from '@/lib/api';
 
 vi.mock('next/navigation', () => ({
-    useRouter: () => ({ push: vi.fn() }),
+    useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 afterEach(cleanup);
@@ -49,6 +49,7 @@ describe('PuzzleShell', () => {
         );
 
         await userEvent.click(screen.getByTestId('give-up-btn'));
+        await userEvent.click(screen.getByTestId('confirm-give-up-btn'));
 
         await waitFor(() => expect(screen.getByTestId('result-panel')).toBeInTheDocument());
         expect(screen.getByTestId('result-panel')).toHaveTextContent('Gave up');
@@ -80,7 +81,7 @@ describe('PuzzleShell', () => {
         );
     });
 
-    it('shows solved-by percentage, average score, and average time taken', () => {
+    it('shows the stats and keeps their explanation collapsed until requested', async () => {
         render(
             <PuzzleShell
                 puzzle={makePuzzle({
@@ -100,6 +101,19 @@ describe('PuzzleShell', () => {
         expect(screen.getByTestId('completion-stats')).toHaveTextContent(
             'Solved by: 20%Average score: 72Average time taken: 2 minutes 5 seconds'
         );
+        const explanation = screen.getByText(
+            'Community snapshot at load (may not include your latest solve).'
+        );
+        const methodology = screen.getByText(
+            'Solve rate uses recorded participants; average score uses signed-in solves.'
+        );
+        expect(explanation).not.toBeVisible();
+        expect(methodology).not.toBeVisible();
+        await userEvent.click(screen.getByText('About these stats'));
+        expect(explanation).toBeVisible();
+        expect(methodology).toBeVisible();
+        await userEvent.click(screen.getByText('About these stats'));
+        expect(explanation).not.toBeVisible();
     });
 
     it('falls back to N/A when there is no average score', () => {
@@ -124,7 +138,7 @@ describe('PuzzleShell', () => {
         );
     });
 
-    it('shows completion stats on an archived puzzle result', () => {
+    it('shows completion stats with a collapsed explanation on an archived result', async () => {
         render(
             <PuzzleShell
                 puzzle={makePuzzle({
@@ -151,6 +165,12 @@ describe('PuzzleShell', () => {
         );
 
         expect(screen.getByTestId('result-panel')).toBeInTheDocument();
+        const explanation = screen.getByText(
+            'Community snapshot at load (may not include your latest solve).'
+        );
+        expect(explanation).not.toBeVisible();
+        await userEvent.click(screen.getByText('About these stats'));
+        expect(explanation).toBeVisible();
         expect(screen.getByTestId('completion-stats')).toHaveTextContent(
             'Solved by: 60%Average score: 85Average time taken: 1 minute 30 seconds'
         );

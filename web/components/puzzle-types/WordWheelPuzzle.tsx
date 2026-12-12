@@ -23,6 +23,15 @@ function toRad(deg: number) {
 }
 
 function WheelSvg({ letters, size = 170 }: { letters: (string | null)[]; size?: number }) {
+    const [start, setStart] = useState<number | null>(null);
+    const [direction, setDirection] = useState<1 | -1>(1);
+    const readOrder =
+        start === null
+            ? []
+            : letters.map(
+                  (_, offset) =>
+                      letters[(start + offset * direction + letters.length) % letters.length] ?? '?'
+              );
     const cx = size / 2;
     const cy = size / 2;
     const R = size * 0.46;
@@ -31,67 +40,97 @@ function WheelSvg({ letters, size = 170 }: { letters: (string | null)[]; size?: 
     const n = letters.length;
     const gap = 2.5; // degrees trimmed from each edge of a segment
 
+    // Node and browsers can round trigonometric results differently before hydration.
+    function point(radius: number, angle: number) {
+        return [
+            (cx + radius * Math.cos(angle)).toFixed(4),
+            (cy + radius * Math.sin(angle)).toFixed(4),
+        ];
+    }
+
     return (
-        <svg width={size} height={size} style={{ display: 'block', margin: '0 auto' }}>
-            {letters.map((letter, i) => {
-                const startRad = toRad((i * 360) / n - 90 + gap);
-                const endRad = toRad(((i + 1) * 360) / n - 90 - gap);
-                const midRad = (startRad + endRad) / 2;
+        <div className="sage-play-stack">
+            <svg width={size} height={size} style={{ display: 'block', margin: '0 auto' }}>
+                {letters.map((letter, i) => {
+                    const startRad = toRad((i * 360) / n - 90 + gap);
+                    const endRad = toRad(((i + 1) * 360) / n - 90 - gap);
+                    const midRad = (startRad + endRad) / 2;
 
-                const ox1 = cx + R * Math.cos(startRad);
-                const oy1 = cy + R * Math.sin(startRad);
-                const ox2 = cx + R * Math.cos(endRad);
-                const oy2 = cy + R * Math.sin(endRad);
-                const ix2 = cx + r * Math.cos(endRad);
-                const iy2 = cy + r * Math.sin(endRad);
-                const ix1 = cx + r * Math.cos(startRad);
-                const iy1 = cy + r * Math.sin(startRad);
+                    const d = [
+                        `M ${point(R, startRad).join(' ')}`,
+                        `A ${R} ${R} 0 0 1 ${point(R, endRad).join(' ')}`,
+                        `L ${point(r, endRad).join(' ')}`,
+                        `A ${r} ${r} 0 0 0 ${point(r, startRad).join(' ')}`,
+                        'Z',
+                    ].join(' ');
 
-                const d = [
-                    `M ${ox1} ${oy1}`,
-                    `A ${R} ${R} 0 0 1 ${ox2} ${oy2}`,
-                    `L ${ix2} ${iy2}`,
-                    `A ${r} ${r} 0 0 0 ${ix1} ${iy1}`,
-                    'Z',
-                ].join(' ');
+                    const [lx, ly] = point(labelR, midRad);
+                    const missing = letter === null;
 
-                const lx = cx + labelR * Math.cos(midRad);
-                const ly = cy + labelR * Math.sin(midRad);
-                const missing = letter === null;
-
-                return (
-                    <g key={i}>
-                        <path
-                            d={d}
-                            fill="transparent"
-                            stroke={missing ? 'var(--orange)' : 'var(--border)'}
-                            strokeWidth={missing ? 2 : 1.5}
-                            strokeDasharray={missing ? '4 3' : undefined}
-                        />
-                        <text
-                            x={lx}
-                            y={ly}
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fill={missing ? 'var(--orange)' : 'var(--teal)'}
-                            fontSize={size * 0.115}
-                            fontFamily="inherit"
-                            fontWeight="bold"
+                    return (
+                        <g
+                            key={i}
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={start === i}
+                            aria-label={`Start at ${letter ?? 'blank'}, position ${i + 1}`}
+                            onClick={() => setStart(i)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault();
+                                    setStart(i);
+                                }
+                            }}
                         >
-                            {missing ? '?' : letter}
-                        </text>
-                    </g>
-                );
-            })}
-            <circle
-                cx={cx}
-                cy={cy}
-                r={r * 0.6}
-                fill="transparent"
-                stroke="var(--border)"
-                strokeWidth={1.5}
-            />
-        </svg>
+                            <path
+                                d={d}
+                                fill={start === i ? 'var(--sage-tint)' : 'transparent'}
+                                stroke={
+                                    start === i
+                                        ? 'var(--teal)'
+                                        : missing
+                                          ? 'var(--orange)'
+                                          : 'var(--border)'
+                                }
+                                strokeWidth={missing ? 2 : 1.5}
+                                strokeDasharray={missing ? '4 3' : undefined}
+                            />
+                            <text
+                                x={lx}
+                                y={ly}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fill={missing ? 'var(--orange)' : 'var(--teal)'}
+                                fontSize={size * 0.115}
+                                fontFamily="inherit"
+                                fontWeight="bold"
+                            >
+                                {missing ? '?' : letter}
+                            </text>
+                        </g>
+                    );
+                })}
+                <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r * 0.6}
+                    fill="transparent"
+                    stroke="var(--border)"
+                    strokeWidth={1.5}
+                />
+            </svg>
+            <button
+                type="button"
+                className="sage-secondary"
+                aria-label={direction === 1 ? 'Read anticlockwise' : 'Read clockwise'}
+                onClick={() => setDirection(direction === 1 ? -1 : 1)}
+            >
+                {direction === 1 ? '↻ Clockwise' : '↺ Anticlockwise'}
+            </button>
+            <p className="sage-caption sage-wheel-order" aria-live="polite">
+                {start === null ? 'Tap a starting letter' : readOrder.join(' ')}
+            </p>
+        </div>
     );
 }
 
@@ -134,7 +173,7 @@ export default function WordWheelPuzzle({ puzzle, solved, onSubmit, loading }: P
                 }}
             >
                 {data.wheels.map((wheel, wi) => (
-                    <div key={wi} style={{ textAlign: 'center' }}>
+                    <div key={wi} className="sage-panel sage-play-stack sage-wheel-card">
                         <WheelSvg letters={wheel.letters} />
                         <input
                             type="text"
@@ -146,7 +185,8 @@ export default function WordWheelPuzzle({ puzzle, solved, onSubmit, loading }: P
                             }}
                             onKeyDown={(e) => handleKey(e, wi)}
                             disabled={solved}
-                            placeholder="8-letter word"
+                            placeholder={`${wheel.letters.length}-letter word`}
+                            aria-label={`Wheel ${wi + 1} answer`}
                             maxLength={20}
                             style={{ marginTop: 12, width: 170, textAlign: 'center' }}
                             data-testid={`word-input-${wi}`}
@@ -157,12 +197,11 @@ export default function WordWheelPuzzle({ puzzle, solved, onSubmit, loading }: P
 
             {!solved && (
                 <button
-                    className="action-btn"
+                    className="sage-primary sage-full"
                     onClick={handleSubmit}
                     disabled={loading || !canSubmit}
                     data-testid="submit-btn"
                 >
-                    <span className="gt">&gt;</span>
                     {loading ? 'Checking...' : 'Submit Words'}
                 </button>
             )}

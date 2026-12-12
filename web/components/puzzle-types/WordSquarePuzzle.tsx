@@ -95,18 +95,39 @@ export default function WordSquarePuzzle({ puzzle, solved, onSubmit, loading }: 
                 {data.prompt}
             </div>
 
+            {active >= 0 && (
+                <div className="sage-panel sage-caption" aria-live="polite">
+                    <p>
+                        Row {activeRow + 1} · {data.clues[activeRow]}
+                    </p>
+                    {activeCol !== activeRow && (
+                        <p>
+                            Column {activeCol + 1} · {data.clues[activeCol]}
+                        </p>
+                    )}
+                </div>
+            )}
             <div style={gridStyle(size, CELL_SIZE)} data-testid="word-square-grid">
                 {letters.map((letter, i) => {
                     const row = Math.floor(i / size);
                     const col = i % size;
                     const background =
-                        i === active
-                            ? 'rgba(78,204,163,0.35)'
+                        i === active || (row === activeCol && col === activeRow)
+                            ? 'var(--sage-hero)'
                             : row === activeRow || col === activeRow
                               ? 'rgba(78,204,163,0.12)'
                               : undefined;
                     return (
-                        <div key={i} style={cellStyle(false, background)}>
+                        <div
+                            key={i}
+                            style={{
+                                ...cellStyle(false, background),
+                                outline:
+                                    i !== active && row === activeCol && col === activeRow
+                                        ? '1px dashed var(--teal)'
+                                        : undefined,
+                            }}
+                        >
                             <input
                                 ref={(el) => {
                                     inputs.current[i] = el;
@@ -161,11 +182,10 @@ export default function WordSquarePuzzle({ puzzle, solved, onSubmit, loading }: 
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full"
                         disabled={loading || !complete}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
                         {loading ? 'Checking...' : 'Submit'}
                     </button>
                 </form>

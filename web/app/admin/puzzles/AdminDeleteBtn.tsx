@@ -17,18 +17,7 @@ export default function AdminDeleteBtn({ puzzleId }: { puzzleId: number }) {
     }
 
     return (
-        <button
-            onClick={handleDelete}
-            style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--error)',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 'inherit',
-                padding: 0,
-            }}
-        >
+        <button type="button" className="sage-admin-row-action sage-danger" onClick={handleDelete}>
             delete
         </button>
     );

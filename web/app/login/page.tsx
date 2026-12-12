@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -11,9 +13,18 @@ export default function LoginPage() {
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const emailInput = useRef<HTMLInputElement>(null);
+    const codeInput = useRef<HTMLInputElement>(null);
+    const editingEmail = useRef(false);
+
+    useEffect(() => {
+        if (sent) codeInput.current?.focus();
+        else if (editingEmail.current) emailInput.current?.focus();
+    }, [sent]);
 
     async function handleLogin(e: React.FormEvent) {
         e.preventDefault();
+        if (loading) return;
         setError('');
         setLoading(true);
         try {
@@ -28,6 +39,7 @@ export default function LoginPage() {
 
     async function handleVerify(e: React.FormEvent) {
         e.preventDefault();
+        if (loading) return;
         setError('');
         setLoading(true);
         try {
@@ -42,104 +54,102 @@ export default function LoginPage() {
     }
 
     return (
-        <>
-            <div className="page-header">
-                <div className="page-title">
-                    <span className="gt">&gt;</span>Login
-                </div>
-                <hr className="nav-line" />
-            </div>
+        <PageShell sage showNav={false}>
+            <SageHero title={sent ? 'Enter your code' : 'Sign in'}>
+                {sent ? (
+                    <p data-testid="verify-meta">
+                        Code sent to <strong>{email}</strong>. Enter the 6-character code from your
+                        email.
+                    </p>
+                ) : (
+                    <p data-testid="login-meta">
+                        Enter your email to receive a login code. No password required.
+                    </p>
+                )}
+            </SageHero>
 
-            {!sent ? (
-                <>
-                    <div className="content-meta" data-testid="login-meta">
-                        Enter your email to receive a login code.
-                        <br />
-                        No password required.
-                    </div>
-                    <form onSubmit={handleLogin} data-testid="login-form">
-                        <div className="action-btn">
-                            <span className="gt">&gt;</span>
+            <div className="sage-panel sage-login">
+                {sent ? (
+                    <form className="sage-form" onSubmit={handleVerify} data-testid="verify-form">
+                        <label>
+                            6-character code
                             <input
-                                data-testid="email-input"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="your@email.com"
-                                required
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    width: 'calc(100% - 30px)',
-                                }}
-                            />
-                        </div>
-                        <button
-                            data-testid="send-code-btn"
-                            type="submit"
-                            className="action-btn"
-                            disabled={loading}
-                        >
-                            <span className="gt">&gt;</span>
-                            {loading ? 'Sending...' : 'Send Code'}
-                        </button>
-                    </form>
-                </>
-            ) : (
-                <>
-                    <div className="content-meta" data-testid="verify-meta">
-                        Code sent to <span style={{ color: 'var(--teal)' }}>{email}</span>.<br />
-                        Enter the 6-character code from your email.
-                    </div>
-                    <form onSubmit={handleVerify} data-testid="verify-form">
-                        <div className="action-btn">
-                            <span className="gt">&gt;</span>
-                            <input
+                                ref={codeInput}
+                                className="sage-login-code"
                                 data-testid="code-input"
                                 type="text"
                                 value={code}
-                                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                                onChange={(event) => setCode(event.target.value.toUpperCase())}
                                 placeholder="XXXXXX"
+                                autoComplete="one-time-code"
+                                autoCapitalize="characters"
+                                spellCheck={false}
                                 maxLength={6}
                                 required
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    width: 'calc(100% - 30px)',
-                                    letterSpacing: '0.3em',
-                                }}
+                                readOnly={loading}
+                                aria-invalid={!!error}
+                                aria-describedby={error ? 'login-error' : undefined}
                             />
-                        </div>
+                        </label>
                         <button
                             data-testid="verify-btn"
                             type="submit"
-                            className="action-btn"
+                            className="sage-primary"
                             disabled={loading}
                         >
-                            <span className="gt">&gt;</span>
-                            {loading ? 'Verifying...' : 'Verify Code'}
+                            {loading ? 'Verifying…' : 'Verify code'}
                         </button>
                     </form>
+                ) : (
+                    <form className="sage-form" onSubmit={handleLogin} data-testid="login-form">
+                        <label>
+                            Email address
+                            <input
+                                ref={emailInput}
+                                data-testid="email-input"
+                                type="email"
+                                value={email}
+                                onChange={(event) => setEmail(event.target.value)}
+                                placeholder="your@email.com"
+                                autoComplete="email"
+                                required
+                                readOnly={loading}
+                                aria-invalid={!!error}
+                                aria-describedby={error ? 'login-error' : undefined}
+                            />
+                        </label>
+                        <button
+                            data-testid="send-code-btn"
+                            type="submit"
+                            className="sage-primary"
+                            disabled={loading}
+                        >
+                            {loading ? 'Sending…' : 'Send code'}
+                        </button>
+                    </form>
+                )}
+                {error && (
+                    <p id="login-error" className="error" data-testid="login-error" role="alert">
+                        {error}
+                    </p>
+                )}
+                {sent && (
                     <button
+                        type="button"
                         data-testid="change-email-btn"
-                        className="action-btn secondary"
+                        className="sage-secondary"
+                        disabled={loading}
                         onClick={() => {
+                            editingEmail.current = true;
                             setSent(false);
                             setCode('');
                             setError('');
                         }}
-                        style={{ marginTop: 8 }}
                     >
-                        <span className="gt">&gt;</span>Use a different email
+                        Use a different email
                     </button>
-                </>
-            )}
-
-            {error && (
-                <div className="error" data-testid="login-error" style={{ marginTop: 16 }}>
-                    {error}
-                </div>
-            )}
-        </>
+                )}
+            </div>
+        </PageShell>
     );
 }

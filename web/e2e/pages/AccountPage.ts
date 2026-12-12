@@ -54,6 +54,7 @@ export class AccountPage {
     }
 
     async updateDisplayName(name: string) {
+        await this.page.getByTestId('edit-name-btn').click();
         await this.displayNameInput.clear();
         await this.displayNameInput.fill(name);
         await this.saveNameBtn.click();

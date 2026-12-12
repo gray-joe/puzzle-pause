@@ -49,6 +49,8 @@ export default function SudokuPuzzle({
     );
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
     const [activeCell, setActiveCell] = useState<number | null>(null);
+    const [noteMode, setNoteMode] = useState(false);
+    const [notes, setNotes] = useState<Record<number, string[]>>({});
     const [feedback, setFeedback] = useState<{ guess: string; cells: number[] } | null>(null);
     const guess = digits.join('');
     const errors = feedback?.guess === guess ? feedback.cells : [];
@@ -66,12 +68,30 @@ export default function SudokuPuzzle({
 
     const disabled = loading || solved;
     const complete = digits.every(Boolean);
+    const editable = activeCell !== null && grid[activeCell] === '0' && !disabled;
+    const emptyActive = editable && !digits[activeCell];
+    const filled = digits.filter((value, index) => value && grid[index] === '0').length;
+    const emptyCount = grid.split('').filter((value) => value === '0').length;
 
     function set(i: number, digit: string) {
-        if (grid[i] !== '0') return;
+        if (disabled || grid[i] !== '0') return;
+        if (noteMode && digit) {
+            if (digits[i]) return;
+            setNotes((previous) => {
+                const candidates = previous[i] ?? [];
+                return {
+                    ...previous,
+                    [i]: candidates.includes(digit)
+                        ? candidates.filter((value) => value !== digit)
+                        : [...candidates, digit].sort(),
+                };
+            });
+            return;
+        }
+        if (notes[i]?.length) setNotes((previous) => ({ ...previous, [i]: [] }));
         const next = digits.map((d, k) => (k === i ? digit : d));
         setDigits(next);
-        onProgress?.(next);
+        if (next[i] !== digits[i]) onProgress?.(next);
     }
 
     function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>, i: number) {
@@ -108,92 +128,178 @@ export default function SudokuPuzzle({
         if (result) setFeedback({ guess, cells: result.error_cells ?? [] });
     }
 
+    const isRelated = (i: number) =>
+        activeCell !== null &&
+        (Math.floor(i / 9) === Math.floor(activeCell / 9) ||
+            i % 9 === activeCell % 9 ||
+            (Math.floor(i / 27) === Math.floor(activeCell / 27) &&
+                Math.floor((i % 9) / 3) === Math.floor((activeCell % 9) / 3)));
     return (
         <>
-            <div className="puzzle-prompt" data-testid="puzzle-question">
-                {data.prompt}
-            </div>
+            <div className="sage-panel sage-sudoku">
+                <div className="sage-puzzle-prompt" data-testid="puzzle-question">
+                    {data.prompt}
+                </div>
+                <div className="sage-between sage-board-status">
+                    <strong className="sage-solved">
+                        {filled} / {emptyCount} filled
+                    </strong>
+                    {activeCell !== null && (
+                        <span>
+                            Row {Math.floor(activeCell / 9) + 1} · Col {(activeCell % 9) + 1}
+                        </span>
+                    )}
+                </div>
+                <div
+                    className="sage-sudoku-grid"
+                    style={{ ...gridStyle(9, CELL_SIZE), border: thick }}
+                    data-testid="sudoku-grid"
+                >
+                    {grid.split('').map((ch, i) => (
+                        <div key={i} style={{ ...cellStyle(), ...boxBorders(i) }}>
+                            <input
+                                ref={(el) => {
+                                    inputs.current[i] = el;
+                                }}
+                                value={digits[i]}
+                                onChange={(e) => handleChange(i, e.target.value)}
+                                onKeyDown={(e) => handleKeyDown(e, i)}
+                                onFocus={() => setActiveCell(i)}
+                                disabled={disabled}
+                                readOnly={ch !== '0'}
+                                aria-label={`Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}`}
+                                aria-invalid={!!conflicts[i] || errors.includes(i)}
+                                aria-describedby={
+                                    [
+                                        conflicts[i] ? `${descriptionId}-conflict-${i}` : '',
+                                        errors.includes(i) ? `${descriptionId}-submitted` : '',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' ') || undefined
+                                }
+                                data-testid={`sudoku-cell-${i}`}
+                                data-highlighted={isRelated(i) || undefined}
+                                inputMode="none"
+                                autoComplete="off"
+                                style={{
+                                    width: '100%',
+                                    minWidth: 0,
+                                    height: '100%',
+                                    background:
+                                        conflicts[i] || errors.includes(i)
+                                            ? 'var(--sage-danger, rgba(220,53,69,0.25))'
+                                            : activeCell === i
+                                              ? 'var(--sage-tint, rgba(78,204,163,0.3))'
+                                              : isRelated(i)
+                                                ? 'var(--sage-cell, rgba(78,204,163,0.12))'
+                                                : 'transparent',
+                                    boxShadow:
+                                        activeCell === i
+                                            ? 'inset 0 0 0 2px var(--teal)'
+                                            : undefined,
+                                    border: 'none',
+                                    textAlign: 'center',
+                                    fontSize: '1.2em',
+                                    padding: 0,
+                                    caretColor: 'transparent',
+                                    fontWeight: ch !== '0' ? 'bold' : undefined,
+                                    color: ch !== '0' ? 'inherit' : 'var(--teal)',
+                                }}
+                            />
+                            {!digits[i] && !!notes[i]?.length && (
+                                <span
+                                    className="sage-sudoku-notes"
+                                    aria-label={'Notes: ' + notes[i].join(', ')}
+                                >
+                                    {Array.from({ length: 9 }, (_, index) => {
+                                        const digit = String(index + 1);
+                                        return (
+                                            <span key={digit}>
+                                                {notes[i].includes(digit) ? digit : ''}
+                                            </span>
+                                        );
+                                    })}
+                                </span>
+                            )}
+                            {conflicts[i] && (
+                                <span id={`${descriptionId}-conflict-${i}`} hidden>
+                                    {conflicts[i]}
+                                </span>
+                            )}
+                        </div>
+                    ))}
+                </div>
 
-            <div style={{ ...gridStyle(9, CELL_SIZE), border: thick }} data-testid="sudoku-grid">
-                {grid.split('').map((ch, i) => (
-                    <div key={i} style={{ ...cellStyle(), ...boxBorders(i) }}>
-                        <input
-                            ref={(el) => {
-                                inputs.current[i] = el;
-                            }}
-                            value={digits[i]}
-                            onChange={(e) => handleChange(i, e.target.value)}
-                            onKeyDown={(e) => handleKeyDown(e, i)}
-                            onFocus={() => setActiveCell(i)}
-                            disabled={disabled}
-                            readOnly={ch !== '0'}
-                            aria-label={`Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}`}
-                            aria-invalid={!!conflicts[i] || errors.includes(i)}
-                            aria-describedby={
-                                [
-                                    conflicts[i] ? `${descriptionId}-conflict-${i}` : '',
-                                    errors.includes(i) ? `${descriptionId}-submitted` : '',
-                                ]
-                                    .filter(Boolean)
-                                    .join(' ') || undefined
+                {!solved && (
+                    <div className="sage-sudoku-pad" role="group" aria-label="Number pad">
+                        {Array.from({ length: 9 }, (_, index) => String(index + 1)).map((digit) => (
+                            <button
+                                key={digit}
+                                type="button"
+                                className="sage-secondary"
+                                disabled={!editable || (noteMode && !emptyActive)}
+                                onClick={() => {
+                                    if (activeCell !== null) set(activeCell, digit);
+                                }}
+                            >
+                                {digit}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            className="sage-secondary"
+                            disabled={
+                                !editable ||
+                                activeCell === null ||
+                                !(digits[activeCell] || notes[activeCell]?.length)
                             }
-                            data-testid={`sudoku-cell-${i}`}
-                            inputMode="numeric"
-                            autoComplete="off"
-                            style={{
-                                width: '100%',
-                                minWidth: 0,
-                                height: '100%',
-                                background:
-                                    conflicts[i] || errors.includes(i)
-                                        ? 'rgba(220,53,69,0.25)'
-                                        : activeCell === i
-                                          ? 'rgba(78,204,163,0.3)'
-                                          : activeCell !== null &&
-                                              (Math.floor(i / 9) === Math.floor(activeCell / 9) ||
-                                                  i % 9 === activeCell % 9)
-                                            ? 'rgba(78,204,163,0.12)'
-                                            : 'transparent',
-                                boxShadow:
-                                    activeCell === i ? 'inset 0 0 0 2px var(--teal)' : undefined,
-                                border: 'none',
-                                textAlign: 'center',
-                                fontSize: '1.2em',
-                                padding: 0,
-                                caretColor: 'transparent',
-                                fontWeight: ch !== '0' ? 'bold' : undefined,
-                                color: ch !== '0' ? 'inherit' : 'var(--teal)',
+                            onClick={() => {
+                                if (activeCell !== null) set(activeCell, '');
                             }}
-                        />
-                        {conflicts[i] && (
-                            <span id={`${descriptionId}-conflict-${i}`} hidden>
-                                {conflicts[i]}
-                            </span>
-                        )}
+                        >
+                            Erase
+                        </button>
                     </div>
-                ))}
-            </div>
+                )}
 
-            <p role="status" data-testid="sudoku-conflicts">
-                {conflictCount
-                    ? `${conflictCount} cells have duplicate digits. ${(activeCell === null ? '' : conflicts[activeCell]) || 'Check the affected rows, columns or boxes.'}`
-                    : 'No duplicate digits.'}
-            </p>
-            {errors.length > 0 && (
-                <p id={`${descriptionId}-submitted`} role="status">
-                    Submitted errors: highlighted squares need another look.
-                </p>
-            )}
+                <div className="sage-between sage-sudoku-tools">
+                    <p
+                        role="status"
+                        data-testid="sudoku-conflicts"
+                        className={conflictCount ? 'sage-board-status error' : 'sage-board-status'}
+                    >
+                        {conflictCount
+                            ? `${conflictCount} cells have duplicate digits. ${(activeCell === null ? '' : conflicts[activeCell]) || 'Check the affected rows, columns or boxes.'}`
+                            : 'No duplicate digits.'}
+                    </p>
+                    {!solved && (
+                        <button
+                            type="button"
+                            className="sage-secondary"
+                            aria-pressed={noteMode}
+                            disabled={disabled}
+                            onClick={() => setNoteMode(!noteMode)}
+                        >
+                            Notes
+                        </button>
+                    )}
+                </div>
+                {errors.length > 0 && (
+                    <p id={`${descriptionId}-submitted`} role="status">
+                        Submitted errors: highlighted squares need another look.
+                    </p>
+                )}
+            </div>
             {!solved && (
                 <form onSubmit={handleSubmit}>
                     <button
                         type="submit"
-                        className="action-btn"
+                        className="sage-primary sage-full sage-puzzle-submit"
                         disabled={loading || !complete}
                         data-testid="submit-btn"
                     >
-                        <span className="gt">&gt;</span>
-                        {loading ? 'Checking...' : 'Submit'}
+                        {loading ? 'Checking…' : 'Check grid'}
+                        <span aria-hidden="true">→</span>
                     </button>
                 </form>
             )}

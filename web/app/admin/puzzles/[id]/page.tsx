@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { requireAdmin, getCookieHeader } from '@/lib/auth';
-import PageShell from '@/components/ui/PageShell';
+import AdminShell from '@/app/admin/AdminShell';
 import PuzzleForm from './PuzzleForm';
 
 export default async function AdminPuzzleEditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,22 +18,19 @@ export default async function AdminPuzzleEditPage({ params }: { params: Promise<
     }
 
     return (
-        <PageShell title="Admin" isAdmin isLoggedIn>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                <Link href="/admin/puzzles" className="back-link">
-                    <span className="gt">&gt;</span>Back to puzzles
-                </Link>
-                {!isNew && (
-                    <Link href={`/admin/puzzles/${id}/preview`} className="back-link">
-                        <span className="gt">&gt;</span>Preview
+        <AdminShell
+            title={isNew ? 'New puzzle' : `Edit puzzle${puzzle ? ' · ' + puzzle.puzzle_date : ''}`}
+            back={{ href: '/admin/puzzles', label: 'Back to puzzles' }}
+            actions={
+                !isNew &&
+                puzzle && (
+                    <Link href={`/admin/puzzles/${id}/preview`} className="sage-secondary">
+                        Preview
                     </Link>
-                )}
-            </div>
-            <h2>
-                <span className="gt">&gt;</span>
-                {isNew ? 'New Puzzle' : `Edit Puzzle — ${puzzle?.puzzle_date}`}
-            </h2>
+                )
+            }
+        >
             <PuzzleForm puzzle={puzzle ?? undefined} />
-        </PageShell>
+        </AdminShell>
     );
 }

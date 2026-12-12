@@ -14,8 +14,11 @@ vi.mock('../ChessBoardView', () => ({
     }) => (
         <div data-testid="chess-board">
             <span data-testid="board-fen">{fen}</span>
-            <button onClick={() => onSquareClick?.({ piece: {}, square: 'h5' })}>h5</button>
-            <button onClick={() => onSquareClick?.({ piece: {}, square: 'f7' })}>f7</button>
+            {['h5', 'f7', 'e7', 'e8'].map((square) => (
+                <button key={square} onClick={() => onSquareClick?.({ piece: {}, square })}>
+                    {square}
+                </button>
+            ))}
         </div>
     ),
     ChessTurnBanner: ({ fen }: { fen: string }) => (
@@ -118,4 +121,22 @@ describe('ChessPuzzle', () => {
         expect(screen.queryByTestId('selected-move')).not.toBeInTheDocument();
         expect(screen.queryByTestId('submit-btn')).not.toBeInTheDocument();
     });
+});
+
+it('waits for a promotion choice and submits its UCI suffix', async () => {
+    const puzzle = {
+        id: 1,
+        puzzle_type: 'chess',
+        question: JSON.stringify({ fen: 'k7/4P3/8/8/8/8/8/7K w - - 0 1' }),
+    } as Puzzle;
+    const submit = vi.fn();
+    const user = userEvent.setup();
+    render(<ChessPuzzle puzzle={puzzle} solved={false} onSubmit={submit} loading={false} />);
+
+    await user.click(screen.getByRole('button', { name: 'e7' }));
+    await user.click(screen.getByRole('button', { name: 'e8' }));
+    expect(screen.getByRole('button', { name: 'Check move' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Knight' }));
+    await user.click(screen.getByRole('button', { name: 'Check move' }));
+    expect(submit).toHaveBeenCalledWith('e7e8n');
 });

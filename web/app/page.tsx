@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { api, type AccountStats, type CompletedDatesResponse, type Puzzle } from '@/lib/api';
 import { getCookieHeader, getUser } from '@/lib/auth';
-import Nav from '@/components/ui/Nav';
+import PageShell from '@/components/ui/PageShell';
+import SageHero from '@/components/ui/SageHero';
+import { formatPuzzleDate, puzzleTypeLabel } from '@/lib/puzzlePresentation';
+import TodayPuzzleLink from './TodayPuzzleLink';
 
 export const dynamic = 'force-dynamic';
 
-const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 type PageSearchParams = Record<string, string | string[] | undefined>;
 
@@ -83,7 +86,7 @@ function buildCalendarDays(
         todayDate.getDate()
     );
     const selectedDateString = formatDate(selectedDate);
-    const firstDay = new Date(year, month, 1).getDay();
+    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const daysInPreviousMonth = new Date(year, month, 0).getDate();
     const completedDateSet = new Set(completedDates);
@@ -119,7 +122,7 @@ function buildCalendarDays(
         });
     }
 
-    const nextMonthDays = 42 - days.length;
+    const nextMonthDays = (7 - (days.length % 7)) % 7;
     for (let day = 1; day <= nextMonthDays; day += 1) {
         const dayDate = new Date(year, month + 1, day);
         days.push({
@@ -221,7 +224,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Pa
         : false;
     const todayDate = dateFromPuzzleDate(puzzle?.puzzle_date);
     const calendarDate = monthFromSearchParam(params.month, todayDate);
-    const monthName = calendarDate.toLocaleString('en', { month: 'long', year: 'numeric' });
+    const monthName = calendarDate.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
     const previousMonthHref = monthHref(addMonths(calendarDate, -1), todayDate);
     const nextMonthHref = monthHref(addMonths(calendarDate, 1), todayDate);
     const [calendarDates, puzzleHrefs] = await Promise.all([
@@ -236,126 +239,211 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Pa
         puzzleHrefs
     );
 
-    return (
-        <>
-            <main className="landing-page" data-testid="landing-page">
-                <section className="landing-hero" aria-labelledby="landing-title">
-                    <h1 id="landing-title" className="landing-title" data-testid="landing-title">
-                        <span>Puzzle Pause</span>
-                    </h1>
+    const canGoForward = formatMonth(calendarDate) < formatMonth(todayDate);
 
-                    <div className="landing-calendar" data-testid="landing-calendar">
-                        <div className="landing-calendar-month">
+    return (
+        <PageShell sage isAdmin={isAdmin} isLoggedIn={!!user}>
+            <div data-testid="landing-page">
+                {puzzle ? (
+                    <SageHero
+                        title={puzzle.puzzle_name || puzzleTypeLabel(puzzle.puzzle_type)}
+                        eyebrow={
+                            <>
+                                Today<span aria-hidden="true">·</span>
+                                <time dateTime={puzzle.puzzle_date}>
+                                    {formatPuzzleDate(puzzle.puzzle_date, {
+                                        weekday: 'short',
+                                        day: 'numeric',
+                                        month: 'short',
+                                    })}
+                                </time>
+                            </>
+                        }
+                    >
+                        {puzzle.puzzle_type === 'word-ladder-v2' && (
+                            <p>
+                                {puzzle.question
+                                    .split(',')
+                                    .map((word) => word.trim().toUpperCase())
+                                    .join(' → ')}
+                            </p>
+                        )}
+                        <div className="sage-actions">
+                            <TodayPuzzleLink
+                                puzzle={puzzle}
+                                userId={user?.id ?? null}
+                            />
+                        </div>
+                    </SageHero>
+                ) : (
+                    <SageHero title="Puzzle Pause">
+                        <p>Today’s puzzle is unavailable.</p>
+                    </SageHero>
+                )}
+
+                <section
+                    className="sage-calendar"
+                    aria-labelledby="calendar-month"
+                    data-testid="landing-calendar"
+                >
+                    <div className="sage-between sage-calendar-heading">
+                        <h2 id="calendar-month">{monthName}</h2>
+                        <div className="sage-flex">
                             <Link
                                 href={previousMonthHref}
-                                className="landing-calendar-month-link"
+                                className="sage-secondary"
                                 aria-label="Previous month"
                             >
-                                &lt;
+                                ‹
                             </Link>
-                            <span>{monthName}</span>
-                            <Link
-                                href={nextMonthHref}
-                                className="landing-calendar-month-link"
-                                aria-label="Next month"
-                            >
-                                &gt;
-                            </Link>
+                            {canGoForward ? (
+                                <Link
+                                    href={nextMonthHref}
+                                    className="sage-secondary"
+                                    aria-label="Next month"
+                                >
+                                    ›
+                                </Link>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="sage-secondary"
+                                    aria-label="Next month"
+                                    disabled
+                                >
+                                    ›
+                                </button>
+                            )}
                         </div>
-                        <div className="landing-calendar-weekdays" aria-hidden="true">
-                            {WEEKDAY_LABELS.map((label, index) => (
-                                <div key={`${label}-${index}`}>{label}</div>
-                            ))}
-                        </div>
-                        <div className="landing-calendar-grid">
-                            {calendarDays.map((day, index) => (
+                    </div>
+                    <p className="sage-caption sage-calendar-count">
+                        {calendarDates.completed_dates.length} solved this month
+                    </p>
+                    <div className="sage-calendar-grid sage-weekdays" aria-hidden="true">
+                        {WEEKDAY_LABELS.map((label) => (
+                            <span key={label}>{label}</span>
+                        ))}
+                    </div>
+                    <div className="sage-calendar-grid">
+                        {calendarDays.map((day) => {
+                            const state = day.completed
+                                ? 'completed'
+                                : day.gaveUp
+                                  ? 'gave up'
+                                  : day.future
+                                    ? 'future'
+                                    : day.href
+                                      ? 'not completed'
+                                      : 'unavailable';
+                            const mark = (
+                                <span
+                                    className="sage-day-mark"
+                                    data-testid={
+                                        day.muted || day.future
+                                            ? undefined
+                                            : day.completed
+                                              ? 'landing-completed-day'
+                                              : day.gaveUp
+                                                ? 'landing-gave-up-day'
+                                                : 'landing-incomplete-day'
+                                    }
+                                >
+                                    {day.day}
+                                    {day.completed && (
+                                        <span className="sage-day-indicator" aria-hidden="true">
+                                            ✓
+                                        </span>
+                                    )}
+                                    {day.gaveUp && (
+                                        <span className="sage-day-indicator" aria-hidden="true">
+                                            ×
+                                        </span>
+                                    )}
+                                </span>
+                            );
+                            const className = [
+                                'sage-day',
+                                day.href && 'sage-day-playable',
+                                day.selected && 'sage-day-today',
+                                day.completed && 'sage-day-solved',
+                                day.gaveUp && 'sage-day-gave-up',
+                                day.muted && 'sage-day-adjacent',
+                            ]
+                                .filter(Boolean)
+                                .join(' ');
+                            return (
                                 <div
-                                    key={`${day.date}-${index}`}
-                                    className={`landing-calendar-day${day.muted ? ' muted' : ''}${day.selected ? ' selected' : ''}${day.completed ? ' completed' : ''}${day.gaveUp ? ' gave-up' : ''}${!day.muted && !day.completed && !day.gaveUp && !day.future ? ' incomplete' : ''}${day.future ? ' future' : ''}`}
-                                    aria-current={day.selected ? 'date' : undefined}
-                                    aria-label={`${day.date}${day.completed ? ', completed' : day.gaveUp ? ', gave up' : !day.muted && !day.future ? ', not completed' : ''}${day.future ? ', future' : ''}`}
+                                    key={day.date}
+                                    className={className}
                                     data-testid={day.selected ? 'landing-selected-day' : undefined}
                                 >
                                     {day.href ? (
-                                        <Link href={day.href} className="landing-calendar-day-link">
-                                            <span
-                                                className="landing-puzzle-piece"
-                                                data-testid={
-                                                    day.completed
-                                                        ? 'landing-completed-day'
-                                                        : day.gaveUp
-                                                          ? 'landing-gave-up-day'
-                                                          : 'landing-incomplete-day'
-                                                }
-                                            >
-                                                {day.day}
-                                            </span>
+                                        <Link
+                                            href={day.href}
+                                            aria-label={day.date + ', ' + state}
+                                            aria-current={day.selected ? 'date' : undefined}
+                                        >
+                                            {mark}
                                         </Link>
-                                    ) : !day.muted && !day.future ? (
-                                        <span className="landing-calendar-day-link inactive">
-                                            <span
-                                                className="landing-puzzle-piece"
-                                                data-testid={
-                                                    day.completed
-                                                        ? 'landing-completed-day'
-                                                        : day.gaveUp
-                                                          ? 'landing-gave-up-day'
-                                                          : 'landing-incomplete-day'
-                                                }
-                                            >
-                                                {day.day}
-                                            </span>
-                                        </span>
                                     ) : (
-                                        <span className="landing-calendar-day-number">
-                                            {day.day}
+                                        <span
+                                            aria-label={
+                                                day.muted ? undefined : day.date + ', ' + state
+                                            }
+                                        >
+                                            {mark}
                                         </span>
                                     )}
                                 </div>
-                            ))}
-                        </div>
+                            );
+                        })}
+                    </div>
+                    <div className="sage-calendar-key sage-caption">
+                        <span>
+                            <i className="sage-key-today" aria-hidden="true" />
+                            Today
+                        </span>
+                        <span>
+                            <i className="sage-key-solved" aria-hidden="true">
+                                ✓
+                            </i>
+                            Solved
+                        </span>
+                        <span>
+                            <i className="sage-key-play" aria-hidden="true" />
+                            To play
+                        </span>
+                        {calendarDays.some((day) => day.gaveUp) && (
+                            <span>
+                                <i className="sage-key-gave-up" aria-hidden="true">
+                                    ×
+                                </i>
+                                Gave up
+                            </span>
+                        )}
                     </div>
                 </section>
 
-                <section className="landing-stats" aria-label="Puzzle stats">
+                <section className="sage-landing-stats sage-section" aria-label="Puzzle stats">
                     {stats ? (
-                        <>
-                            <div className="landing-stat-block">
-                                <span className="landing-stat-icon" aria-hidden="true">
-                                    &gt;
-                                </span>
-                                <div>
-                                    <div
-                                        className="landing-stat-value"
-                                        data-testid="landing-streak"
-                                    >
-                                        {stats.streak}
-                                    </div>
-                                    <div className="landing-stat-label">Day Streak</div>
-                                </div>
+                        <dl className="sage-metrics">
+                            <div>
+                                <dt>Day streak</dt>
+                                <dd data-testid="landing-streak">{stats.streak}</dd>
                             </div>
-                            <div className="landing-stat-divider" aria-hidden="true" />
-                            <div className="landing-stat-block">
-                                <div>
-                                    <div
-                                        className="landing-stat-value"
-                                        data-testid="landing-solved"
-                                    >
-                                        {stats.puzzles_solved}
-                                    </div>
-                                    <div className="landing-stat-label">Puzzles Solved</div>
-                                </div>
-                                <span className="landing-stat-icon trophy" aria-hidden="true">
-                                    &gt;
-                                </span>
+                            <div>
+                                <dt>Puzzles solved</dt>
+                                <dd data-testid="landing-solved">{stats.puzzles_solved}</dd>
                             </div>
-                        </>
+                        </dl>
                     ) : (
-                        <div className="landing-login-prompt" data-testid="landing-login-prompt">
-                            <p>Log in to track your streak and puzzles solved.</p>
+                        <div data-testid="landing-login-prompt">
+                            <p className="sage-caption">
+                                Log in to track your streak and puzzles solved.
+                            </p>
                             <Link
                                 href="/login"
-                                className="landing-login-link"
+                                className="sage-secondary"
                                 data-testid="landing-login-link"
                             >
                                 Log in for stats
@@ -363,8 +451,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Pa
                         </div>
                     )}
                 </section>
-            </main>
-            <Nav className="landing-bottom-nav" isAdmin={isAdmin} isLoggedIn={!!user} linksOnly />
-        </>
+            </div>
+        </PageShell>
     );
 }

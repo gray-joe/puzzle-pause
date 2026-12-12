@@ -48,7 +48,7 @@ describe('submission', () => {
         await userEvent.type(inputs[0], 'foo');
         await userEvent.type(inputs[1], 'bar');
 
-        const submitBtn = screen.getByRole('button', { name: /Submit/ });
+        const submitBtn = screen.getByRole('button', { name: /Check ladder/ });
         await userEvent.click(submitBtn);
 
         expect(onSubmit).toHaveBeenCalledWith('foo, bar');
@@ -58,7 +58,7 @@ describe('submission', () => {
         const puzzle = makePuzzle('start, ____');
         render(<LadderPuzzle puzzle={puzzle} solved={false} onSubmit={() => {}} loading={false} />);
 
-        const submitBtn = screen.getByRole('button', { name: /Submit/ });
+        const submitBtn = screen.getByRole('button', { name: /Check ladder/ });
         expect(submitBtn).toBeDisabled();
     });
 

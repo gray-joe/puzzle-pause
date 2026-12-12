@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Puzzle, AttemptDetail, AttemptResult, ProgressEntries } from '@/lib/api';
 import { usePuzzleProgress } from '@/lib/usePuzzleProgress';
+import { formatPuzzleDate, puzzleTypeLabel } from '@/lib/puzzlePresentation';
+import SageHero from '@/components/ui/SageHero';
 import WordPuzzle from './WordPuzzle';
 import MathPuzzle from './MathPuzzle';
 import LadderPuzzle from './LadderPuzzle';
@@ -30,10 +33,20 @@ import NumberSquarePuzzle from './NumberSquarePuzzle';
 import CanvasPuzzle from './CanvasPuzzle';
 import ResultPanel from './ResultPanel';
 
+const playHelp: Record<string, string> = {
+    'word-ladder-v2':
+        'Change one letter per step. Each row must be an English word, and the final step must reach the goal.',
+    connections: 'Select related phrases, then group them. You can edit any group before checking.',
+    sudoku: 'Use 1–9 once in each row, column, and box. Tap a square and use the number pad. Use Notes for candidates.',
+    wordsearch:
+        'Tap the first and last letters in spelling order, or type the word. Words can run across, down, or diagonally.',
+};
+
 interface Props {
     puzzle: Puzzle;
     initialAttempt?: AttemptDetail;
     isArchive?: boolean;
+    isPreview?: boolean;
     isLoggedIn?: boolean;
     progressUserId?: number | null;
     onAttempt: (
@@ -68,12 +81,14 @@ export default function PuzzleShell({
     puzzle,
     initialAttempt,
     isArchive,
+    isPreview,
     isLoggedIn,
     progressUserId,
     onAttempt,
     onHint,
     onGiveUp,
 }: Props) {
+    const router = useRouter();
     const [attempt, setAttempt] = useState<AttemptDetail | undefined>(initialAttempt);
     const [feedback, setFeedback] = useState<string>('');
     const [hint, setHint] = useState<string | null>(puzzle.revealed_hint ?? null);
@@ -85,6 +100,7 @@ export default function PuzzleShell({
     );
     const [totalHints, setTotalHints] = useState<number>(puzzle.total_hints ?? 0);
     const [loading, setLoading] = useState(false);
+    const [confirmGiveUp, setConfirmGiveUp] = useState(false);
     const [answer, setAnswer] = useState<string | null>((puzzle as any).answer ?? null);
     const [submittedAnswer, setSubmittedAnswer] = useState<string | null>(null);
     const [puzzleQuestion, setPuzzleQuestion] = useState(puzzle.question);
@@ -101,7 +117,59 @@ export default function PuzzleShell({
     const solved = attempt?.solved ?? false;
     const gaveUp = attempt?.gave_up ?? false;
     const completed = solved || gaveUp;
+    const puzzleType = puzzleTypeLabel(puzzle.puzzle_type);
+    const hero = (
+        <SageHero
+            title={puzzle.puzzle_name || puzzleType}
+            testId={isPreview ? 'preview-puzzle-title' : 'title'}
+            heading={isPreview ? 'h2' : 'h1'}
+            eyebrow={
+                <>
+                    {completed
+                        ? gaveUp
+                            ? 'Solution revealed'
+                            : 'Puzzle solved'
+                        : isPreview
+                          ? 'Preview'
+                          : isArchive
+                            ? puzzleType
+                            : 'Today'}
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={puzzle.puzzle_date} data-testid="puzzle-date">
+                        {formatPuzzleDate(puzzle.puzzle_date, {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                        })}
+                    </time>
+                </>
+            }
+        >
+            {!completed && puzzle.puzzle_type === 'word-ladder-v2' && (
+                <p>Change one letter on every step.</p>
+            )}
+        </SageHero>
+    );
     const statsLines = completionStatsLines(puzzle);
+    const completionStats = statsLines && (
+        <div className="content-meta muted">
+            <div data-testid="completion-stats">
+                {statsLines.map((line, index) => (
+                    <span key={index}>
+                        {line}
+                        {index < statsLines.length - 1 && <br />}
+                    </span>
+                ))}
+            </div>
+            <details style={{ marginTop: 4 }}>
+                <summary style={{ cursor: 'pointer', fontSize: '0.85em' }}>
+                    About these stats
+                </summary>
+                <p>Community snapshot at load (may not include your latest solve).</p>
+                <p>Solve rate uses recorded participants; average score uses signed-in solves.</p>
+            </details>
+        </div>
+    );
     const progress = usePuzzleProgress({
         puzzle,
         userId: progressUserId,
@@ -165,6 +233,7 @@ export default function PuzzleShell({
                 setIncorrectGuesses(newCount);
                 setFeedback(`Wrong. ${newCount} incorrect guess${newCount !== 1 ? 'es' : ''}.`);
             }
+            if (!isLoggedIn && !isPreview && (result.correct || result.gave_up)) router.refresh();
             return result;
         } catch (err: any) {
             setFeedback(err.message ?? 'Error submitting guess');
@@ -217,6 +286,7 @@ export default function PuzzleShell({
                 if (result.question) setPuzzleQuestion(result.question);
                 setExplanation(result.explanation ?? null);
                 setStreak(result.streak ?? null);
+                if (!isLoggedIn && !isPreview) router.refresh();
             }
         } catch (err: any) {
             setFeedback(err.message ?? 'Error giving up');
@@ -240,24 +310,16 @@ export default function PuzzleShell({
         loading,
         hint,
         hintsRevealed,
+        canRevealClue: isClueReveal && showHintBtn,
         initialEntries: progress.initialEntries,
         onProgress: progress.enabled ? progress.changeEntries : undefined,
+        onResetBoard: () => setFeedback(''),
     };
 
     if (completed && attempt) {
         return (
             <div data-testid="puzzle-shell">
-                <div className="content-meta" data-testid="puzzle-date">
-                    {puzzle.puzzle_date}
-                    {isArchive && (
-                        <span
-                            data-testid={`puzzle-type-${puzzle.puzzle_type}`}
-                            style={{ display: 'none' }}
-                        >
-                            {puzzle.puzzle_type}
-                        </span>
-                    )}
-                </div>
+                {hero}
                 {isArchive && (
                     <div className="content-meta muted-dark">
                         Archived puzzles score like the daily puzzle with a -10 archive deduction.
@@ -266,16 +328,6 @@ export default function PuzzleShell({
                 {lengthPenaltyApplied && (
                     <div className="content-meta muted-dark" data-testid="length-penalty-note">
                         A shorter route existed for this ladder, so a 10 point penalty was applied.
-                    </div>
-                )}
-                {statsLines && (
-                    <div className="content-meta muted" data-testid="completion-stats">
-                        {statsLines.map((line, index) => (
-                            <span key={index}>
-                                {line}
-                                {index < statsLines.length - 1 && <br />}
-                            </span>
-                        ))}
                     </div>
                 )}
                 <ResultPanel
@@ -287,48 +339,19 @@ export default function PuzzleShell({
                     isArchive={isArchive}
                     isLoggedIn={isLoggedIn}
                 />
+                {completionStats}
             </div>
         );
     }
 
     return (
         <div data-testid="puzzle-shell">
-            <div className="content-meta" data-testid="puzzle-date">
-                {puzzle.puzzle_date}
-                {isArchive && (
-                    <span
-                        data-testid={`puzzle-type-${puzzle.puzzle_type}`}
-                        style={{ display: 'none' }}
-                    >
-                        {puzzle.puzzle_type}
-                    </span>
-                )}
-            </div>
-            {statsLines && (
-                <div className="content-meta muted" data-testid="completion-stats">
-                    {statsLines.map((line, index) => (
-                        <span key={index}>
-                            {line}
-                            {index < statsLines.length - 1 && <br />}
-                        </span>
-                    ))}
-                </div>
-            )}
-
-            {progress.enabled && (
-                <div className="content-meta muted" data-testid="progress-status" role="status">
-                    {!progress.ready ? 'Loading saved progress…' : progress.status} The scoring
-                    timer continues while you are away.
-                    {progress.ready &&
-                        !progress.conflict &&
-                        progressUserId != null &&
-                        puzzle.puzzle_type !== 'match' &&
-                        /unavailable|Unable/.test(progress.status) && (
-                            <button className="action-btn secondary" onClick={progress.retry}>
-                                Retry sync
-                            </button>
-                        )}
-                </div>
+            {hero}
+            {playHelp[puzzle.puzzle_type] && (
+                <details className="sage-disclosure sage-game-help">
+                    <summary data-testid="how-to-play-link">How to play</summary>
+                    <p className="sage-panel sage-caption">{playHelp[puzzle.puzzle_type]}</p>
+                </details>
             )}
             {progress.conflict && (
                 <div className="content-meta" data-testid="progress-conflict">
@@ -365,16 +388,26 @@ export default function PuzzleShell({
                 />
             )}
 
-            <div style={{ marginTop: 8 }}>
-                {showHintBtn && (
+            {feedback && (
+                <div
+                    className="error"
+                    style={{ marginTop: 12 }}
+                    data-testid="puzzle-feedback"
+                    role="status"
+                >
+                    {feedback}
+                </div>
+            )}
+
+            <div className="sage-actions sage-game-actions">
+                {showHintBtn && !isClueReveal && puzzle.puzzle_type !== 'countdown' && (
                     <button
-                        className="action-btn secondary"
+                        className="sage-secondary"
                         onClick={revealHint}
                         disabled={loading || !progress.ready || !!progress.conflict}
                         data-testid="hint-btn"
                     >
-                        <span className="gt">&gt;</span>
-                        {isClueReveal ? 'Reveal next clue' : 'Reveal hint'}
+                        Reveal hint
                         <span className="muted"> (-10 pts)</span>
                     </button>
                 )}
@@ -384,16 +417,38 @@ export default function PuzzleShell({
                     </div>
                 )}
                 <button
-                    className="action-btn secondary"
-                    onClick={giveUp}
+                    className="sage-quiet"
+                    onClick={() => setConfirmGiveUp(!confirmGiveUp)}
                     disabled={loading || !progress.ready || !!progress.conflict}
                     data-testid="give-up-btn"
+                    aria-expanded={confirmGiveUp}
                 >
-                    <span className="gt">&gt;</span>
                     Give up
-                    <span className="muted"> (score 0)</span>
                 </button>
             </div>
+            {confirmGiveUp && (
+                <div className="sage-panel sage-caption">
+                    <p>Giving up ends the puzzle for 0 points and reveals the solution.</p>
+                    <div className="sage-actions">
+                        <button
+                            type="button"
+                            className="sage-secondary"
+                            onClick={() => setConfirmGiveUp(false)}
+                        >
+                            Keep playing
+                        </button>
+                        <button
+                            type="button"
+                            className="sage-quiet sage-danger"
+                            disabled={loading}
+                            onClick={giveUp}
+                            data-testid="confirm-give-up-btn"
+                        >
+                            Reveal solution
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {!isLoggedIn && !isArchive && (
                 <div className="content-meta" style={{ marginTop: 16 }}>
@@ -404,10 +459,26 @@ export default function PuzzleShell({
                 </div>
             )}
 
-            {feedback && (
-                <div className="error" style={{ marginTop: 12 }} data-testid="puzzle-feedback">
-                    {feedback}
+            {progress.enabled && (
+                <div className="sage-board-status" data-testid="progress-status" role="status">
+                    {!progress.ready ? 'Loading saved progress…' : progress.status} The scoring
+                    timer continues while you are away.
+                    {progress.ready &&
+                        !progress.conflict &&
+                        progressUserId != null &&
+                        ['sudoku', 'crossword', 'codeword'].includes(puzzle.puzzle_type) &&
+                        /unavailable|Unable/.test(progress.status) && (
+                            <button className="sage-secondary" onClick={progress.retry}>
+                                Retry sync
+                            </button>
+                        )}
                 </div>
+            )}
+            {completionStats}
+            {!playHelp[puzzle.puzzle_type] && puzzle.puzzle_type !== 'match' && (
+                <Link href="/how-to-play" className="sage-quiet" data-testid="how-to-play-link">
+                    How to play
+                </Link>
             )}
 
             <div
@@ -432,8 +503,10 @@ function PuzzleTypeRenderer(props: {
     loading: boolean;
     hint: string | null;
     hintsRevealed: number;
+    canRevealClue: boolean;
     initialEntries?: ProgressEntries | null;
     onProgress?: (entries: ProgressEntries) => void;
+    onResetBoard?: () => void;
 }) {
     switch (props.type) {
         case 'math':

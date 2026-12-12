@@ -142,16 +142,18 @@ for (const action of ['hint', 'give-up'] as const) {
         );
         const button = action === 'hint' ? puzzle.hintBtn : puzzle.giveUpBtn;
         await button.tap();
+        if (action === 'give-up') await page.getByTestId('confirm-give-up-btn').tap();
         await puzzle.expectFeedback('Please retry');
         await expect(button).toBeEnabled();
         await expect(puzzle.hint).not.toBeVisible();
         await expect(puzzle.answerInput).toBeVisible();
-        await button.tap();
         if (action === 'hint') {
+            await button.tap();
             await expect(puzzle.hint).toBeVisible();
             await puzzle.submitAnswer('2');
             await new ResultPage(page).expectScoreValue('90');
         } else {
+            await page.getByTestId('confirm-give-up-btn').tap();
             await new ResultPage(page).expectScoreValue('Gave up');
         }
     });
